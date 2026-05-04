@@ -409,9 +409,7 @@
     <div class="field">
       <label>Format</label>
       <div class="theme-row">
-        <button class="theme-btn format-btn active" onclick="setFormat('card',this)">Card</button>
-        <button class="theme-btn format-btn" onclick="setFormat('stories',this)">Stories</button>
-        <button class="theme-btn format-btn" onclick="setFormat('simple',this)">Simple</button>
+        <button class="theme-btn format-btn active" onclick="setFormat('simple',this)">Simple 1</button>
         <button class="theme-btn format-btn" onclick="setFormat('simple2',this)">Simple 2</button>
       </div>
     </div>
@@ -461,7 +459,7 @@
   <div class="preview-panel">
     <div class="preview-wrap">
       <div class="canvas-shell solid-bg" id="canvasShell">
-        <canvas id="sticker" width="340" height="460"></canvas>
+        <canvas id="sticker" width="460" height="84"></canvas>
       </div>
       <div class="preview-hint">Live preview</div>
     </div>
@@ -471,7 +469,7 @@
 
 <script>
 let currentTheme = 'dark';
-let currentFormat = 'card';
+let currentFormat = 'simple';
 let currentCategory = 'diamond';
 let isTransparent = false;
 let giaLogoWhite = null;
@@ -1172,19 +1170,19 @@ function drawSimple2Layout(ctx, W, H, v, T, transp) {
   const div2Y = statLblY + 10;
   hline(ctx, PAD, W - PAD, div2Y, T.divider);
 
-  // GIA logo — bottom center
+  // GIA logo — bottom center, large
   const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
-  const LOGO_H = 14;
+  const LOGO_H = 26;
   const logoY = div2Y + (H - div2Y - LOGO_H) / 2;
   if (giaImg) {
     const gw = giaImg.width * (LOGO_H / giaImg.height);
-    ctx.save(); ctx.globalAlpha = 0.85;
+    ctx.save(); ctx.globalAlpha = 0.92;
     ctx.drawImage(giaImg, (W - gw) / 2, logoY, gw, LOGO_H);
     ctx.restore();
   } else {
-    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 9px Georgia,serif';
-    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-    ctx.fillText('GIA', W / 2, logoY + 10); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 14px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '3px';
+    ctx.fillText('GIA', W / 2, logoY + 14); ctx.restore();
   }
 
   if (!transp) {
