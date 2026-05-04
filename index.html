@@ -393,19 +393,6 @@
       </select>
     </div>
 
-    <div class="field jewelry-field" style="display:none">
-      <label>Setting Style <span style="color:#333">(optional)</span></label>
-      <select id="setting">
-        <option value="">Select Setting</option>
-        <option value="Solitaire">Solitaire</option>
-        <option value="Halo">Halo</option>
-        <option value="Pavé">Pavé</option>
-        <option value="Three-Stone">Three-Stone</option>
-        <option value="Bezel">Bezel</option>
-        <option value="Vintage">Vintage</option>
-      </select>
-    </div>
-
     <div class="field">
       <label>Report Number <span style="color:#333">(optional)</span></label>
       <input type="text" id="reportNum" placeholder="e.g. 2141438167" maxlength="20" />
@@ -425,6 +412,7 @@
         <button class="theme-btn format-btn active" onclick="setFormat('card',this)">Card</button>
         <button class="theme-btn format-btn" onclick="setFormat('stories',this)">Stories</button>
         <button class="theme-btn format-btn" onclick="setFormat('simple',this)">Simple</button>
+        <button class="theme-btn format-btn" onclick="setFormat('simple2',this)">Simple 2</button>
       </div>
     </div>
 
@@ -629,7 +617,8 @@ function setFormat(name, btn) {
   const canvas = document.getElementById('sticker');
   if (name === 'card')    { canvas.width = 340; canvas.height = 460; }
   else if (name === 'stories') { canvas.width = 360; canvas.height = 640; }
-  else if (name === 'simple')  { canvas.width = 200; canvas.height = 130; }
+  else if (name === 'simple')  { canvas.width = 460; canvas.height = 84; }
+  else if (name === 'simple2') { canvas.width = 200; canvas.height = 130; }
   else                    { canvas.width = 460; canvas.height = 180; }
   document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -1085,33 +1074,69 @@ function drawStoriesLayout(ctx,W,H,v,T,transp) {
   }
 }
 
-// ── Simple stacked layout ─────────────────────────────────────────────────────
+// ── Simple (Strava-strip) layout ──────────────────────────────────────────────
 function drawSimpleLayout(ctx, W, H, v, T, transp) {
+  drawBackground(ctx, W, H, T, transp, 12);
+
+  const PAD = 14;
+  const LOGO_ZONE = 68;
+
+  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  if (giaImg) {
+    const gh = 20, gw = giaImg.width * (gh / giaImg.height);
+    ctx.save(); ctx.globalAlpha = 0.85;
+    ctx.drawImage(giaImg, (LOGO_ZONE - gw) / 2, (H - gh) / 2, gw, gh);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 11px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+    ctx.fillText('GIA', LOGO_ZONE / 2, H / 2 + 4); ctx.restore();
+  }
+
+  vline(ctx, LOGO_ZONE, PAD, H - PAD, T.divider);
+
+  const statsX = LOGO_ZONE + 10;
+  const statsW = W - statsX - PAD;
+  const col1 = currentCategory === 'jewelry'
+    ? { label: 'METAL', value: v.metal || '' }
+    : { label: 'CARAT', value: v.carat ? v.carat + ' ct' : '' };
+  const stats = [col1, { label: 'CUT', value: v.cut || '' }, { label: 'COLOR', value: v.color || '' }, { label: 'CLARITY', value: v.clarity || '' }];
+  const colW = statsW / stats.length;
+  const valY = H / 2 + 2;
+  const lblY = H / 2 + 16;
+
+  stats.forEach((stat, i) => {
+    const cx = statsX + colW * i + colW / 2;
+    if (i > 0) vline(ctx, statsX + colW * i, PAD, H - PAD, T.divider);
+    const fs = stat.value.length <= 3 ? 20 : stat.value.length <= 8 ? 16 : 13;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, valY); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 7px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
+    ctx.fillText(stat.label, cx, lblY); ctx.restore();
+  });
+
+  if (v.note) {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'italic 8.5px Georgia,serif';
+    ctx.textAlign = 'right'; ctx.globalAlpha = 0.7;
+    ctx.fillText(v.note, W - PAD, H - 5); ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 12); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Simple 2 (stacked, logo at bottom) ───────────────────────────────────────
+function drawSimple2Layout(ctx, W, H, v, T, transp) {
   drawBackground(ctx, W, H, T, transp, 14);
   const PAD = 12;
 
-  // GIA logo — top center
-  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
-  const LOGO_H = 14, LOGO_Y = PAD + 2;
-  if (giaImg) {
-    const gw = giaImg.width * (LOGO_H / giaImg.height);
-    ctx.save(); ctx.globalAlpha = 0.85;
-    ctx.drawImage(giaImg, (W - gw) / 2, LOGO_Y, gw, LOGO_H);
-    ctx.restore();
-  } else {
-    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 9px Georgia,serif';
-    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-    ctx.fillText('GIA', W / 2, LOGO_Y + 10); ctx.restore();
-  }
-
-  // Divider below logo
-  const div1Y = LOGO_Y + LOGO_H + 6;
-  hline(ctx, PAD, W - PAD, div1Y, T.divider);
-
-  // Carat — large centered
+  // Carat — large centered at top
   const caratDisplay = v.carat ? v.carat + ' ct' : '';
   const caratFS = caratDisplay.length > 7 ? 18 : 24;
-  const caratY = div1Y + 20;
+  const caratY = PAD + 20;
   ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
   ctx.textAlign = 'center'; ctx.fillText(caratDisplay, W / 2, caratY); ctx.restore();
 
@@ -1119,39 +1144,47 @@ function drawSimpleLayout(ctx, W, H, v, T, transp) {
   ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
   ctx.fillText('CARAT WEIGHT', W / 2, caratY + 12); ctx.restore();
 
-  // Divider below carat
-  const div2Y = caratY + 20;
-  hline(ctx, PAD, W - PAD, div2Y, T.divider);
+  // Divider
+  const div1Y = caratY + 20;
+  hline(ctx, PAD, W - PAD, div1Y, T.divider);
 
-  // 3-col stats row
-  // Jewelry: Metal | Color | Clarity   Diamond: Cut | Color | Clarity
+  // 3-col stats
   const col1 = currentCategory === 'jewelry'
     ? { label: 'METAL',   value: v.metal || '' }
     : { label: 'CUT',     value: v.cut || '' };
   const stats = [col1, { label: 'COLOR', value: v.color || '' }, { label: 'CLARITY', value: v.clarity || '' }];
-
   const colW = (W - PAD * 2) / 3;
-  const statValY = div2Y + 17;
-  const statLblY = div2Y + 29;
+  const statValY = div1Y + 17;
+  const statLblY = div1Y + 29;
 
   stats.forEach((stat, i) => {
     const cx = PAD + colW * i + colW / 2;
-    if (i > 0) vline(ctx, PAD + colW * i, div2Y + 4, statLblY + 3, T.divider);
-
+    if (i > 0) vline(ctx, PAD + colW * i, div1Y + 4, statLblY + 3, T.divider);
     const fs = stat.value.length <= 2 ? 15 : stat.value.length <= 9 ? 11 : 9;
     ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
     ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, statValY); ctx.restore();
-
     ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
     ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
     ctx.fillText(stat.label, cx, statLblY); ctx.restore();
   });
 
-  // Personal note — tiny, centered at bottom
-  if (v.note) {
-    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'italic 7.5px Georgia,serif';
-    ctx.textAlign = 'center'; ctx.globalAlpha = 0.7;
-    ctx.fillText(v.note, W / 2, H - 4); ctx.restore();
+  // Divider above logo
+  const div2Y = statLblY + 10;
+  hline(ctx, PAD, W - PAD, div2Y, T.divider);
+
+  // GIA logo — bottom center
+  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  const LOGO_H = 14;
+  const logoY = div2Y + (H - div2Y - LOGO_H) / 2;
+  if (giaImg) {
+    const gw = giaImg.width * (LOGO_H / giaImg.height);
+    ctx.save(); ctx.globalAlpha = 0.85;
+    ctx.drawImage(giaImg, (W - gw) / 2, logoY, gw, LOGO_H);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 9px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+    ctx.fillText('GIA', W / 2, logoY + 10); ctx.restore();
   }
 
   if (!transp) {
@@ -1171,6 +1204,7 @@ function draw(targetCanvas) {
   if (currentFormat==='tag') drawTagLayout(ctx,W,H,v,T,transp);
   else if (currentFormat==='stories') drawStoriesLayout(ctx,W,H,v,T,transp);
   else if (currentFormat==='simple') drawSimpleLayout(ctx,W,H,v,T,transp);
+  else if (currentFormat==='simple2') drawSimple2Layout(ctx,W,H,v,T,transp);
   else drawCardLayout(ctx,W,H,v,T,transp);
 }
 
