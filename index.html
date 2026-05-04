@@ -1182,9 +1182,9 @@ function drawSimpleLayout(ctx, W, H, v, T, transp) {
     const cx = statsX + colW * i + colW / 2;
     if (i > 0) vline(ctx, statsX + colW * i, PAD, H - PAD, T.divider);
     const fs = stat.value.length <= 3 ? 20 : stat.value.length <= 8 ? 16 : 13;
-    ctx.save(); applyShadow(ctx, transp); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
     ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, valY); ctx.restore();
-    ctx.save(); applyShadow(ctx, transp); ctx.fillStyle = T.sub; ctx.font = '500 7px sans-serif';
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 7px sans-serif';
     ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
     ctx.fillText(stat.label, cx, lblY); ctx.restore();
   });
@@ -1210,10 +1210,10 @@ function drawSimple2Layout(ctx, W, H, v, T, transp) {
   const caratDisplay = v.carat ? v.carat + ' ct' : '';
   const caratFS = caratDisplay.length > 7 ? 18 : 24;
   const caratY = PAD + 20;
-  ctx.save(); applyShadow(ctx, transp); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
+  ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
   ctx.textAlign = 'center'; ctx.fillText(caratDisplay, W / 2, caratY); ctx.restore();
 
-  ctx.save(); applyShadow(ctx, transp); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
   ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
   ctx.fillText('CARAT WEIGHT', W / 2, caratY + 12); ctx.restore();
 
@@ -1234,9 +1234,9 @@ function drawSimple2Layout(ctx, W, H, v, T, transp) {
     const cx = PAD + colW * i + colW / 2;
     if (i > 0) vline(ctx, PAD + colW * i, div1Y + 4, statLblY + 3, T.divider);
     const fs = stat.value.length <= 2 ? 15 : stat.value.length <= 9 ? 11 : 9;
-    ctx.save(); applyShadow(ctx, transp); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
     ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, statValY); ctx.restore();
-    ctx.save(); applyShadow(ctx, transp); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
     ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
     ctx.fillText(stat.label, cx, statLblY); ctx.restore();
   });
