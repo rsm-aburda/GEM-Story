@@ -301,7 +301,17 @@
 
   <!-- FORM -->
   <div class="form-panel">
-    <div class="panel-title">Diamond Details</div>
+
+    <div class="field">
+      <label class="panel-title" style="color:#d4af6a;margin-bottom:2px">Type</label>
+      <div class="theme-row">
+        <button class="theme-btn category-btn active" onclick="setCategory('diamond',this)">Diamond</button>
+        <button class="theme-btn category-btn" onclick="setCategory('jewelry',this)">Jewelry</button>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div class="panel-title" id="detailsTitle">Stone Details</div>
 
     <div class="field">
       <label>Shape</label>
@@ -370,9 +380,35 @@
       </select>
     </div>
 
+    <!-- Jewelry-only fields -->
+    <div class="field jewelry-field" style="display:none">
+      <label>Metal</label>
+      <select id="metal">
+        <option value="">Select Metal</option>
+        <option value="Platinum">Platinum</option>
+        <option value="18K Gold">18K Gold</option>
+        <option value="14K Gold">14K Gold</option>
+        <option value="18K Rose Gold">18K Rose Gold</option>
+        <option value="Sterling Silver">Sterling Silver</option>
+      </select>
+    </div>
+
+    <div class="field jewelry-field" style="display:none">
+      <label>Setting Style <span style="color:#333">(optional)</span></label>
+      <select id="setting">
+        <option value="">Select Setting</option>
+        <option value="Solitaire">Solitaire</option>
+        <option value="Halo">Halo</option>
+        <option value="Pavé">Pavé</option>
+        <option value="Three-Stone">Three-Stone</option>
+        <option value="Bezel">Bezel</option>
+        <option value="Vintage">Vintage</option>
+      </select>
+    </div>
+
     <div class="field">
       <label>Report Number <span style="color:#333">(optional)</span></label>
-      <input type="text" id="reportNum" placeholder="e.g. 2141438082" maxlength="20" />
+      <input type="text" id="reportNum" placeholder="e.g. 2141438167" maxlength="20" />
     </div>
 
     <div class="field">
@@ -448,6 +484,7 @@
 <script>
 let currentTheme = 'dark';
 let currentFormat = 'card';
+let currentCategory = 'diamond';
 let isTransparent = false;
 let giaLogoWhite = null;
 let giaLogoBlack = null;
@@ -500,8 +537,9 @@ tryLoadImage('assets/gem-story-logo.png', img => { gemStoryLogo = img; draw(); }
 tryLoadImage('assets/GIA_White_logo-removebg-preview.png', img => { giaLogoWhite = img; draw(); });
 tryLoadImage('assets/gia-logo Black.png', img => { giaLogoBlack = img; draw(); });
 
-['carat','cut','color','clarity','reportNum','shape','personalNote'].forEach(id => {
+['carat','cut','color','clarity','reportNum','shape','personalNote','metal','setting'].forEach(id => {
   const el = document.getElementById(id);
+  if (!el) return;
   el.addEventListener('input', () => draw());
   el.addEventListener('change', () => draw());
 });
@@ -568,6 +606,17 @@ async function shareCard() {
   });
 }
 
+function setCategory(name, btn) {
+  currentCategory = name;
+  document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.jewelry-field').forEach(f => {
+    f.style.display = name === 'jewelry' ? 'flex' : 'none';
+  });
+  document.getElementById('detailsTitle').textContent = name === 'jewelry' ? 'Stone Details' : 'Stone Details';
+  draw();
+}
+
 function setTheme(name, btn) {
   currentTheme = name;
   document.querySelectorAll('.theme-btn:not(.format-btn)').forEach(b => b.classList.remove('active'));
@@ -580,7 +629,7 @@ function setFormat(name, btn) {
   const canvas = document.getElementById('sticker');
   if (name === 'card')    { canvas.width = 340; canvas.height = 460; }
   else if (name === 'stories') { canvas.width = 360; canvas.height = 640; }
-  else if (name === 'simple')  { canvas.width = 460; canvas.height = 84; }
+  else if (name === 'simple')  { canvas.width = 200; canvas.height = 130; }
   else                    { canvas.width = 460; canvas.height = 180; }
   document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -603,6 +652,8 @@ function getValues() {
     report:  document.getElementById('reportNum').value,
     shape:   document.getElementById('shape').value || 'round',
     note:    document.getElementById('personalNote').value,
+    metal:   document.getElementById('metal').value,
+    setting: document.getElementById('setting').value,
   };
 }
 
@@ -1034,65 +1085,78 @@ function drawStoriesLayout(ctx,W,H,v,T,transp) {
   }
 }
 
-// ── Simple (Strava-strip) layout ──────────────────────────────────────────────
+// ── Simple stacked layout ─────────────────────────────────────────────────────
 function drawSimpleLayout(ctx, W, H, v, T, transp) {
-  drawBackground(ctx, W, H, T, transp, 12);
+  drawBackground(ctx, W, H, T, transp, 14);
+  const PAD = 12;
 
-  const PAD = 14;
-  const LOGO_ZONE = 68;
-
-  // GIA logo, vertically centered in left zone
+  // GIA logo — top center
   const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  const LOGO_H = 14, LOGO_Y = PAD + 2;
   if (giaImg) {
-    const gh = 20, gw = giaImg.width * (gh / giaImg.height);
+    const gw = giaImg.width * (LOGO_H / giaImg.height);
     ctx.save(); ctx.globalAlpha = 0.85;
-    ctx.drawImage(giaImg, (LOGO_ZONE - gw) / 2, (H - gh) / 2, gw, gh);
+    ctx.drawImage(giaImg, (W - gw) / 2, LOGO_Y, gw, LOGO_H);
     ctx.restore();
   } else {
-    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 11px Georgia,serif';
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 9px Georgia,serif';
     ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-    ctx.fillText('GIA', LOGO_ZONE / 2, H / 2 + 4); ctx.restore();
+    ctx.fillText('GIA', W / 2, LOGO_Y + 10); ctx.restore();
   }
 
-  // Divider after logo
-  vline(ctx, LOGO_ZONE, PAD, H - PAD, T.divider);
+  // Divider below logo
+  const div1Y = LOGO_Y + LOGO_H + 6;
+  hline(ctx, PAD, W - PAD, div1Y, T.divider);
 
-  // Four stat columns
-  const statsX = LOGO_ZONE + 10;
-  const statsW = W - statsX - PAD;
-  const stats = [
-    { label: 'CARAT', value: v.carat ? v.carat + ' ct' : '' },
-    { label: 'CUT',   value: v.cut || '' },
-    { label: 'COLOR', value: v.color || '' },
-    { label: 'CLARITY', value: v.clarity || '' },
-  ];
-  const colW = statsW / stats.length;
-  const valY = H / 2 + 2;
-  const lblY = H / 2 + 16;
+  // Carat — large centered
+  const caratDisplay = v.carat ? v.carat + ' ct' : '';
+  const caratFS = caratDisplay.length > 7 ? 18 : 24;
+  const caratY = div1Y + 20;
+  ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
+  ctx.textAlign = 'center'; ctx.fillText(caratDisplay, W / 2, caratY); ctx.restore();
+
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+  ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+  ctx.fillText('CARAT WEIGHT', W / 2, caratY + 12); ctx.restore();
+
+  // Divider below carat
+  const div2Y = caratY + 20;
+  hline(ctx, PAD, W - PAD, div2Y, T.divider);
+
+  // 3-col stats row
+  // Jewelry: Metal | Color | Clarity   Diamond: Cut | Color | Clarity
+  const col1 = currentCategory === 'jewelry'
+    ? { label: 'METAL',   value: v.metal || '' }
+    : { label: 'CUT',     value: v.cut || '' };
+  const stats = [col1, { label: 'COLOR', value: v.color || '' }, { label: 'CLARITY', value: v.clarity || '' }];
+
+  const colW = (W - PAD * 2) / 3;
+  const statValY = div2Y + 17;
+  const statLblY = div2Y + 29;
 
   stats.forEach((stat, i) => {
-    const cx = statsX + colW * i + colW / 2;
-    if (i > 0) vline(ctx, statsX + colW * i, PAD, H - PAD, T.divider);
+    const cx = PAD + colW * i + colW / 2;
+    if (i > 0) vline(ctx, PAD + colW * i, div2Y + 4, statLblY + 3, T.divider);
 
-    const fs = stat.value.length <= 3 ? 20 : stat.value.length <= 8 ? 16 : 13;
+    const fs = stat.value.length <= 2 ? 15 : stat.value.length <= 9 ? 11 : 9;
     ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
-    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, valY); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, statValY); ctx.restore();
 
-    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 7px sans-serif';
-    ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
-    ctx.fillText(stat.label, cx, lblY); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
+    ctx.fillText(stat.label, cx, statLblY); ctx.restore();
   });
 
-  // Personal note — small italic below values, right-aligned
+  // Personal note — tiny, centered at bottom
   if (v.note) {
-    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'italic 8.5px Georgia,serif';
-    ctx.textAlign = 'right'; ctx.globalAlpha = 0.7;
-    ctx.fillText(v.note, W - PAD, H - 5); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'italic 7.5px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.globalAlpha = 0.7;
+    ctx.fillText(v.note, W / 2, H - 4); ctx.restore();
   }
 
   if (!transp) {
     ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
-    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 12); ctx.stroke(); ctx.restore();
+    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 14); ctx.stroke(); ctx.restore();
   }
 }
 
