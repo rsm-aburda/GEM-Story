@@ -1094,10 +1094,19 @@ function drawSimpleLayout(ctx, W, H, v, T, transp) {
 
   const statsX = LOGO_ZONE + 10;
   const statsW = W - statsX - PAD;
-  const col1 = currentCategory === 'jewelry'
-    ? { label: 'METAL', value: v.metal || '' }
-    : { label: 'CARAT', value: v.carat ? v.carat + ' ct' : '' };
-  const stats = [col1, { label: 'CUT', value: v.cut || '' }, { label: 'COLOR', value: v.color || '' }, { label: 'CLARITY', value: v.clarity || '' }];
+  const stats = currentCategory === 'jewelry'
+    ? [
+        { label: 'CARAT',   value: v.carat ? v.carat + ' ct' : '' },
+        { label: 'METAL',   value: v.metal || '' },
+        { label: 'COLOR',   value: v.color || '' },
+        { label: 'CLARITY', value: v.clarity || '' },
+      ]
+    : [
+        { label: 'CARAT',   value: v.carat ? v.carat + ' ct' : '' },
+        { label: 'CUT',     value: v.cut || '' },
+        { label: 'COLOR',   value: v.color || '' },
+        { label: 'CLARITY', value: v.clarity || '' },
+      ];
   const colW = statsW / stats.length;
   const valY = H / 2 + 2;
   const lblY = H / 2 + 16;
