@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEM Story — Diamond Sticker Generator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #0e0e0e;
+      color: #f0ece0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 18px 36px;
+      border-bottom: 1px solid #1e1e1e;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #d4af6a;
+      text-transform: uppercase;
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: #555;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .main {
+      display: flex;
+      flex: 1;
+    }
+
+    /* ── FORM PANEL ── */
+    .form-panel {
+      width: 320px;
+      min-width: 280px;
+      padding: 30px 28px;
+      border-right: 1px solid #1e1e1e;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      font-size: 10px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #d4af6a;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #666;
+    }
+
+    input, select {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      color: #f0ece0;
+      font-size: 14px;
+      font-family: 'Georgia', serif;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    input:focus, select:focus { border-color: #d4af6a; }
+    select option { background: #161616; }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #1e1e1e;
+    }
+
+    /* theme buttons */
+    .theme-row {
+      display: flex;
+      gap: 7px;
+    }
+
+    .theme-btn {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: 6px;
+      border: 1px solid #2a2a2a;
+      background: #161616;
+      color: #666;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Georgia', serif;
+    }
+
+    .theme-btn:hover { border-color: #444; color: #aaa; }
+    .theme-btn.active { border-color: #d4af6a; color: #d4af6a; background: #1a1608; }
+
+    /* ── Toggle switch ── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+
+    .toggle-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #888;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: #2a2a2a;
+      border-radius: 24px;
+      transition: background 0.2s;
+    }
+
+    .toggle input:checked + .toggle-track { background: #d4af6a; }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      pointer-events: none;
+    }
+
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+    /* download button */
+    .btn-primary {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: none;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, #d4af6a, #b8922f);
+      color: #0e0e0e;
+      font-weight: 700;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #161616;
+      color: #666;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: all 0.15s;
+    }
+
+    .btn-secondary:hover { border-color: #d4af6a; color: #d4af6a; }
+    .btn-secondary.active-state { border-color: #d4af6a; color: #d4af6a; }
+
+    .upload-label {
+      display: block;
+      padding: 9px 12px;
+      border: 1px dashed #2a2a2a;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: #444;
+      text-align: center;
+      text-transform: uppercase;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .upload-label:hover { border-color: #555; color: #888; }
+    .upload-label.has-photo { border-color: #d4af6a; color: #d4af6a; border-style: solid; }
+
+    .asset-hint {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      color: #3a3a3a;
+      text-align: center;
+      padding: 8px;
+      border: 1px dashed #262626;
+      border-radius: 4px;
+      line-height: 1.6;
+    }
+
+    /* ── PREVIEW PANEL ── */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      background: #080808;
+    }
+
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* checkered bg shown when transparent is on */
+    .canvas-shell {
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7), 0 0 0 1px #222;
+      background-image:
+        linear-gradient(45deg, #2a2a2a 25%, transparent 25%),
+        linear-gradient(-45deg, #2a2a2a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2a2a2a 75%),
+        linear-gradient(-45deg, transparent 75%, #2a2a2a 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: #1a1a1a;
+      transition: background 0.2s;
+    }
+
+    .canvas-shell.solid-bg {
+      background-image: none;
+      background-color: #111;
+    }
+
+    canvas { display: block; border-radius: 0; }
+
+    .preview-hint {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo-text">GEM Story</div>
+    <div class="logo-sub">by GIA</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- FORM -->
+  <div class="form-panel">
+
+    <div class="field">
+      <label class="panel-title" style="color:#d4af6a;margin-bottom:2px">Type</label>
+      <div class="theme-row">
+        <button class="theme-btn category-btn active" onclick="setCategory('diamond',this)">Diamond</button>
+        <button class="theme-btn category-btn" onclick="setCategory('jewelry',this)">Jewelry</button>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div class="panel-title" id="detailsTitle">Stone Details</div>
+
+    <div class="field">
+      <label>Shape</label>
+      <select id="shape">
+        <option value="round">Round Brilliant</option>
+        <option value="oval">Oval</option>
+        <option value="princess">Princess</option>
+        <option value="emerald">Emerald</option>
+        <option value="cushion">Cushion</option>
+        <option value="pear">Pear</option>
+        <option value="marquise">Marquise</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Carat Weight</label>
+      <input type="number" id="carat" min="0.01" max="99" step="0.01" placeholder="e.g. 1.52" />
+    </div>
+
+    <hr class="divider" />
+
+    <div class="field">
+      <label>Cut</label>
+      <select id="cut">
+        <option value="">Select Cut</option>
+        <option value="Excellent">Excellent</option>
+        <option value="Very Good">Very Good</option>
+        <option value="Good">Good</option>
+        <option value="Fair">Fair</option>
+        <option value="Poor">Poor</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Color</label>
+      <select id="color">
+        <option value="">Select Color</option>
+        <option value="D">D — Colorless</option>
+        <option value="E">E — Colorless</option>
+        <option value="F">F — Colorless</option>
+        <option value="G">G — Near Colorless</option>
+        <option value="H">H — Near Colorless</option>
+        <option value="I">I — Near Colorless</option>
+        <option value="J">J — Near Colorless</option>
+        <option value="K">K — Faint</option>
+        <option value="L">L — Faint</option>
+        <option value="M">M — Faint</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Clarity</label>
+      <select id="clarity">
+        <option value="">Select Clarity</option>
+        <option value="FL">FL — Flawless</option>
+        <option value="IF">IF — Internally Flawless</option>
+        <option value="VVS1">VVS1</option>
+        <option value="VVS2">VVS2</option>
+        <option value="VS1">VS1</option>
+        <option value="VS2">VS2</option>
+        <option value="SI1">SI1</option>
+        <option value="SI2">SI2</option>
+        <option value="I1">I1</option>
+        <option value="I2">I2</option>
+        <option value="I3">I3</option>
+      </select>
+    </div>
+
+    <!-- Jewelry-only fields -->
+    <div class="field jewelry-field" style="display:none">
+      <label>Metal</label>
+      <select id="metal">
+        <option value="">Select Metal</option>
+        <option value="Platinum">Platinum</option>
+        <option value="18K Gold">18K Gold</option>
+        <option value="14K Gold">14K Gold</option>
+        <option value="18K Rose Gold">18K Rose Gold</option>
+        <option value="Sterling Silver">Sterling Silver</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Report Number <span style="color:#333">(optional)</span></label>
+      <input type="text" id="reportNum" placeholder="e.g. 2141438167" maxlength="20" />
+    </div>
+
+    <div class="field">
+      <label>Personal Note <span style="color:#333">(optional)</span></label>
+      <input type="text" id="personalNote" placeholder="For Sarah · May 2026" maxlength="40" />
+    </div>
+
+    <hr class="divider" />
+    <div class="panel-title">Style</div>
+
+    <div class="field">
+      <label>Format</label>
+      <div class="theme-row">
+        <button class="theme-btn format-btn active" onclick="setFormat('simple',this)">Simple 1</button>
+        <button class="theme-btn format-btn" onclick="setFormat('simple2',this)">Simple 2</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Theme</label>
+      <div class="theme-row">
+        <button class="theme-btn active" onclick="setTheme('dark',this)">Dark</button>
+        <button class="theme-btn" onclick="setTheme('light',this)">Light</button>
+        <button class="theme-btn" onclick="setTheme('blush',this)">Blush</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Transparent Background</span>
+      <label class="toggle">
+        <input type="checkbox" id="transparentToggle" onchange="onTransparentToggle()" />
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <div class="toggle-row" id="glassRow" style="display:none">
+      <span class="toggle-label">Glass Backdrop</span>
+      <label class="toggle">
+        <input type="checkbox" id="glassToggle" onchange="onGlassToggle()" />
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <div class="field">
+      <label>Background Photo <span style="color:#333">(optional)</span></label>
+      <label class="upload-label" id="uploadLabel">
+        <input type="file" id="photoUpload" accept="image/*" style="display:none" onchange="loadBgPhoto(this)" />
+        <span id="uploadText">Choose photo…</span>
+      </label>
+      <button id="clearPhotoBtn" onclick="clearBgPhoto()" style="display:none;margin-top:6px;width:100%;padding:7px;border-radius:6px;border:1px solid #2a2a2a;background:transparent;color:#555;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;font-family:Georgia,serif;">✕ Clear Photo</button>
+    </div>
+
+    <hr class="divider" />
+
+    <button class="btn-secondary" style="width:100%;margin-bottom:2px;font-size:11px;letter-spacing:2px;border-color:#d4af6a44;color:#d4af6a99" id="demoBtn" onclick="fillDemo()">Demo</button>
+
+    <div class="btn-row">
+      <button class="btn-secondary" id="copyBtn" onclick="copyToClipboard()">Copy</button>
+      <button class="btn-secondary" id="shareBtn" onclick="shareCard()">Share</button>
+    </div>
+    <button class="btn-primary" onclick="downloadPNG()">⬇ Download PNG</button>
+
+    <div class="asset-hint">
+      Drop logo files into <strong>assets/</strong><br/>
+      gem-story-logo.png &nbsp;·&nbsp; gia-logo.png
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-wrap">
+      <div class="canvas-shell solid-bg" id="canvasShell">
+        <canvas id="sticker" width="460" height="84"></canvas>
+      </div>
+      <div class="preview-hint">Live preview</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentTheme = 'dark';
+let currentFormat = 'simple';
+let currentCategory = 'diamond';
+let isGlass = false;
+let isTransparent = false;
+let giaLogoWhite = null;
+let giaLogoBlack = null;
+let gemStoryLogo = null;
+let bgPhoto = null;
+
+const SHAPE_NAMES = {
+  round: 'Round Brilliant', oval: 'Oval', princess: 'Princess',
+  emerald: 'Emerald', cushion: 'Cushion', pear: 'Pear', marquise: 'Marquise',
+};
+
+const THEMES = {
+  dark: {
+    bg: ['#0d0d0d', '#181410'],
+    border: '#d4af6a',
+    accent: '#d4af6a',
+    text: '#f0ece0',
+    sub: '#555555',
+    divider: 'rgba(212,175,106,0.18)',
+    diamondStroke: '#d4af6a',
+  },
+  light: {
+    bg: ['#f7f2e9', '#ede3ce'],
+    border: '#b8922f',
+    accent: '#7a5c12',
+    text: '#1a1208',
+    sub: '#8a7a60',
+    divider: 'rgba(122,92,18,0.2)',
+    diamondStroke: '#8a6a1a',
+  },
+  blush: {
+    bg: ['#160b0f', '#221018'],
+    border: '#e8a0b0',
+    accent: '#e8a0b0',
+    text: '#fceef2',
+    sub: '#7a5565',
+    divider: 'rgba(232,160,176,0.18)',
+    diamondStroke: '#e8a0b0',
+  },
+};
+
+function tryLoadImage(src, cb) {
+  const img = new Image();
+  img.onload = () => cb(img);
+  img.onerror = () => cb(null);
+  img.src = src;
+}
+
+tryLoadImage('assets/gem-story-logo.png', img => { gemStoryLogo = img; draw(); });
+tryLoadImage('assets/GIA_White_logo-removebg-preview.png', img => { giaLogoWhite = img; draw(); });
+tryLoadImage('assets/gia-logo Black.png', img => { giaLogoBlack = img; draw(); });
+
+['carat','cut','color','clarity','reportNum','shape','personalNote','metal','setting'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => draw());
+  el.addEventListener('change', () => draw());
+});
+
+function loadBgPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => { bgPhoto = img; draw(); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  document.getElementById('uploadText').textContent = file.name;
+  document.getElementById('uploadLabel').classList.add('has-photo');
+  document.getElementById('clearPhotoBtn').style.display = 'block';
+}
+
+function clearBgPhoto() {
+  bgPhoto = null;
+  document.getElementById('photoUpload').value = '';
+  document.getElementById('uploadText').textContent = 'Choose photo…';
+  document.getElementById('uploadLabel').classList.remove('has-photo');
+  document.getElementById('clearPhotoBtn').style.display = 'none';
+  draw();
+}
+
+async function copyToClipboard() {
+  const canvas = document.getElementById('sticker');
+  const btn = document.getElementById('copyBtn');
+  canvas.toBlob(async blob => {
+    // Modern clipboard API — works on HTTPS
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+        btn.textContent = 'Copied!';
+        btn.classList.add('active-state');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('active-state'); }, 1800);
+        return;
+      } catch(e) {}
+    }
+    // Fallback: open in new tab → right-click to copy
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    btn.textContent = 'Opened ↗';
+    setTimeout(() => { btn.textContent = 'Copy'; URL.revokeObjectURL(url); }, 2500);
+  });
+}
+
+async function shareCard() {
+  const canvas = document.getElementById('sticker');
+  const btn = document.getElementById('shareBtn');
+  canvas.toBlob(async blob => {
+    const file = new File([blob], 'gemstory.png', {type: 'image/png'});
+    if (navigator.share && navigator.canShare({files: [file]})) {
+      try { await navigator.share({files: [file], title: 'GEM Story'}); }
+      catch(e) { if (e.name !== 'AbortError') triggerDownload(blob, 'gemstory.png'); }
+    } else {
+      triggerDownload(blob, 'gemstory.png');
+      btn.textContent = 'Use phone ↑';
+      setTimeout(() => { btn.textContent = 'Share'; }, 2500);
+    }
+  });
+}
+
+function setCategory(name, btn) {
+  currentCategory = name;
+  document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.jewelry-field').forEach(f => {
+    f.style.display = name === 'jewelry' ? 'flex' : 'none';
+  });
+  document.getElementById('detailsTitle').textContent = name === 'jewelry' ? 'Stone Details' : 'Stone Details';
+  draw();
+}
+
+function setTheme(name, btn) {
+  currentTheme = name;
+  document.querySelectorAll('.theme-btn:not(.format-btn)').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  draw();
+}
+
+function setFormat(name, btn) {
+  currentFormat = name;
+  const canvas = document.getElementById('sticker');
+  if (name === 'card')    { canvas.width = 340; canvas.height = 460; }
+  else if (name === 'stories') { canvas.width = 360; canvas.height = 640; }
+  else if (name === 'simple')  { canvas.width = 460; canvas.height = 84; }
+  else if (name === 'simple2') { canvas.width = 200; canvas.height = 130; }
+  else                    { canvas.width = 460; canvas.height = 180; }
+  document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  draw();
+}
+
+function onTransparentToggle() {
+  isTransparent = document.getElementById('transparentToggle').checked;
+  const shell = document.getElementById('canvasShell');
+  shell.classList.toggle('solid-bg', !isTransparent);
+  document.getElementById('glassRow').style.display = isTransparent ? 'flex' : 'none';
+  if (!isTransparent) { isGlass = false; document.getElementById('glassToggle').checked = false; }
+  draw();
+}
+
+function onGlassToggle() {
+  isGlass = document.getElementById('glassToggle').checked;
+  draw();
+}
+
+const DIAMOND_DEMOS = [
+  { carat:'1.01', cut:'Excellent',  color:'F', clarity:'SI1',  shape:'round',    note:'', report:'2141438167', metal:'' },
+  { carat:'2.47', cut:'Excellent',  color:'D', clarity:'VVS2', shape:'oval',     note:'', report:'',           metal:'' },
+  { carat:'0.91', cut:'Very Good',  color:'G', clarity:'VS1',  shape:'cushion',  note:'', report:'',           metal:'' },
+  { carat:'3.18', cut:'Excellent',  color:'E', clarity:'FL',   shape:'round',    note:'', report:'',           metal:'' },
+  { carat:'1.55', cut:'Excellent',  color:'H', clarity:'VS2',  shape:'pear',     note:'', report:'',           metal:'' },
+];
+const JEWELRY_DEMOS = [
+  { carat:'3.40', cut:'', color:'E', clarity:'FL',   shape:'oval',    note:'', report:'', metal:'Platinum'   },
+  { carat:'1.82', cut:'', color:'G', clarity:'VVS1', shape:'round',   note:'', report:'', metal:'18K Gold'   },
+  { carat:'2.10', cut:'', color:'D', clarity:'VS1',  shape:'oval',    note:'', report:'', metal:'Platinum'   },
+  { carat:'0.95', cut:'', color:'H', clarity:'SI1',  shape:'cushion', note:'', report:'', metal:'14K Gold'   },
+];
+
+function fillDemo() {
+  const pool = currentCategory === 'jewelry' ? JEWELRY_DEMOS : DIAMOND_DEMOS;
+  const d = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById('carat').value   = d.carat;
+  document.getElementById('cut').value     = d.cut;
+  document.getElementById('color').value   = d.color;
+  document.getElementById('clarity').value = d.clarity;
+  document.getElementById('shape').value   = d.shape;
+  document.getElementById('reportNum').value = d.report;
+  document.getElementById('personalNote').value = d.note;
+  document.getElementById('metal').value   = d.metal;
+  const btn = document.getElementById('demoBtn');
+  btn.textContent = 'Loaded!';
+  setTimeout(() => { btn.textContent = 'Demo'; }, 1200);
+  draw();
+}
+
+function getValues() {
+  return {
+    carat:   document.getElementById('carat').value,
+    cut:     document.getElementById('cut').value,
+    color:   document.getElementById('color').value,
+    clarity: document.getElementById('clarity').value,
+    report:  document.getElementById('reportNum').value,
+    shape:   document.getElementById('shape').value || 'round',
+    note:    document.getElementById('personalNote').value,
+    metal:   document.getElementById('metal').value,
+  };
+}
+
+// ── Geometry helpers ──────────────────────────────────────────────────────────
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function hline(ctx,x1,x2,y,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke(); ctx.restore();
+}
+function vline(ctx,x,y1,y2,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y2); ctx.stroke(); ctx.restore();
+}
+function polygon(ctx,cx,cy,r,n,startAngle) {
+  ctx.beginPath();
+  for (let i=0;i<n;i++) {
+    const a=startAngle+(i/n)*Math.PI*2;
+    i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));
+  }
+  ctx.closePath();
+}
+
+// ── Shadow helpers ────────────────────────────────────────────────────────────
+function applyShadow(ctx, transp) {
+  if (!transp) return;
+  ctx.shadowColor   = 'rgba(0,0,0,0.88)';
+  ctx.shadowBlur    = 9;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 1;
+}
+function clearShadow(ctx) {
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur  = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+}
+
+// ── Background helper ─────────────────────────────────────────────────────────
+function drawBackground(ctx, W, H, T, transp, radius) {
+  if (transp && !isGlass) return;
+  const alpha = (transp && isGlass) ? 0.52 : 1;
+  if (bgPhoto) {
+    const scale = Math.max(W / bgPhoto.width, H / bgPhoto.height);
+    const pw = bgPhoto.width * scale, ph = bgPhoto.height * scale;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    rrect(ctx, 0, 0, W, H, radius);
+    ctx.clip();
+    ctx.drawImage(bgPhoto, (W - pw) / 2, (H - ph) / 2, pw, ph);
+    const overlay = ctx.createLinearGradient(0, 0, 0, H);
+    overlay.addColorStop(0, 'rgba(0,0,0,0.25)');
+    overlay.addColorStop(1, 'rgba(0,0,0,0.65)');
+    ctx.fillStyle = overlay;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, T.bg[0]);
+    grad.addColorStop(1, T.bg[1]);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = grad;
+    rrect(ctx, 0, 0, W, H, radius);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── Shape wireframes ──────────────────────────────────────────────────────────
+function drawShape(ctx,cx,cy,shape,baseR,color) {
+  switch(shape) {
+    case 'oval':     drawOval(ctx,cx,cy,baseR*1.3,baseR*0.82,color); break;
+    case 'princess': drawPrincess(ctx,cx,cy,baseR*0.78,color); break;
+    case 'emerald':  drawEmerald(ctx,cx,cy,baseR*1.15,baseR*0.78,color); break;
+    case 'cushion':  drawCushion(ctx,cx,cy,baseR*0.82,color); break;
+    case 'pear':     drawPear(ctx,cx,cy,baseR,color); break;
+    case 'marquise': drawMarquise(ctx,cx,cy,baseR*1.35,baseR*0.58,color); break;
+    default:         drawBrilliant(ctx,cx,cy,baseR,color); break;
+  }
+}
+
+function drawBrilliant(ctx,cx,cy,r,color) {
+  const n=8,tableR=r*0.52,s=Math.PI/n;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22; polygon(ctx,cx,cy,r,n,s); ctx.stroke();
+  polygon(ctx,cx,cy,tableR,n,0); ctx.stroke();
+  ctx.globalAlpha=0.1;
+  for(let i=0;i<n;i++) {
+    const oa=s+(i/n)*Math.PI*2,ox=cx+r*Math.cos(oa),oy=cy+r*Math.sin(oa);
+    const t1=(i/n)*Math.PI*2,t2=((i+1)/n)*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(cx+tableR*Math.cos(t1),cy+tableR*Math.sin(t1)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(cx+tableR*Math.cos(t2),cy+tableR*Math.sin(t2)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOval(ctx,cx,cy,rx,ry,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22;
+  ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx,cy,rx*0.5,ry*0.5,0,0,Math.PI*2); ctx.stroke();
+  ctx.globalAlpha=0.1;
+  for(let i=0;i<8;i++) {
+    const a=(i/8)*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(cx+rx*Math.cos(a),cy+ry*Math.sin(a));
+    ctx.lineTo(cx+rx*0.5*Math.cos(a),cy+ry*0.5*Math.sin(a)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPrincess(ctx,cx,cy,r,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22;
+  ctx.strokeRect(cx-r,cy-r,r*2,r*2); ctx.strokeRect(cx-r*0.55,cy-r*0.55,r*1.1,r*1.1);
+  ctx.globalAlpha=0.12;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx,dy])=>{
+    ctx.beginPath(); ctx.moveTo(cx+dx*r,cy+dy*r); ctx.lineTo(cx+dx*r*0.55,cy+dy*r*0.55); ctx.stroke();
+  });
+  ctx.globalAlpha=0.08;
+  ctx.beginPath(); ctx.moveTo(cx-r,cy); ctx.lineTo(cx+r,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx,cy+r); ctx.stroke();
+  ctx.restore();
+}
+
+function octRect(ctx,cx,cy,rw,rh,c) {
+  ctx.beginPath();
+  ctx.moveTo(cx-rw+c,cy-rh); ctx.lineTo(cx+rw-c,cy-rh); ctx.lineTo(cx+rw,cy-rh+c);
+  ctx.lineTo(cx+rw,cy+rh-c); ctx.lineTo(cx+rw-c,cy+rh); ctx.lineTo(cx-rw+c,cy+rh);
+  ctx.lineTo(cx-rw,cy+rh-c); ctx.lineTo(cx-rw,cy-rh+c); ctx.closePath();
+}
+function drawEmerald(ctx,cx,cy,rw,rh,color) {
+  const c=rw*0.22;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22; octRect(ctx,cx,cy,rw,rh,c); ctx.stroke();
+  octRect(ctx,cx,cy,rw*0.72,rh*0.68,c*0.65); ctx.stroke();
+  octRect(ctx,cx,cy,rw*0.44,rh*0.4,c*0.35); ctx.stroke();
+  ctx.globalAlpha=0.09;
+  [0.28,0.56].forEach(t=>{
+    ctx.beginPath(); ctx.moveTo(cx-rw*0.78,cy-rh*t); ctx.lineTo(cx+rw*0.78,cy-rh*t); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-rw*0.78,cy+rh*t); ctx.lineTo(cx+rw*0.78,cy+rh*t); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function roundedSquare(ctx,cx,cy,r,cr) {
+  ctx.beginPath();
+  ctx.moveTo(cx-r+cr,cy-r); ctx.lineTo(cx+r-cr,cy-r); ctx.quadraticCurveTo(cx+r,cy-r,cx+r,cy-r+cr);
+  ctx.lineTo(cx+r,cy+r-cr); ctx.quadraticCurveTo(cx+r,cy+r,cx+r-cr,cy+r);
+  ctx.lineTo(cx-r+cr,cy+r); ctx.quadraticCurveTo(cx-r,cy+r,cx-r,cy+r-cr);
+  ctx.lineTo(cx-r,cy-r+cr); ctx.quadraticCurveTo(cx-r,cy-r,cx-r+cr,cy-r); ctx.closePath();
+}
+function drawCushion(ctx,cx,cy,r,color) {
+  const cr=r*0.32;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22; roundedSquare(ctx,cx,cy,r,cr); ctx.stroke();
+  roundedSquare(ctx,cx,cy,r*0.52,cr*0.5); ctx.stroke();
+  ctx.globalAlpha=0.1;
+  [0,45,90,135,180,225,270,315].forEach(deg=>{
+    const a=deg*Math.PI/180;
+    ctx.beginPath(); ctx.moveTo(cx+r*0.82*Math.cos(a),cy+r*0.82*Math.sin(a));
+    ctx.lineTo(cx+r*0.52*Math.cos(a),cy+r*0.52*Math.sin(a)); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function pearPath(ctx,cx,cy,r) {
+  const topR=r*0.62,topCY=cy-r*0.18;
+  ctx.beginPath(); ctx.moveTo(cx,cy+r);
+  ctx.bezierCurveTo(cx-r*0.52,cy+r*0.35,cx-topR,topCY+topR*0.55,cx-topR,topCY);
+  ctx.arc(cx,topCY,topR,Math.PI,0);
+  ctx.bezierCurveTo(cx+topR,topCY+topR*0.55,cx+r*0.52,cy+r*0.35,cx,cy+r);
+  ctx.closePath();
+}
+function drawPear(ctx,cx,cy,r,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22; pearPath(ctx,cx,cy,r); ctx.stroke();
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(0.52,0.52); ctx.translate(-cx,-cy);
+  pearPath(ctx,cx,cy,r); ctx.stroke(); ctx.restore();
+  ctx.globalAlpha=0.09;
+  for(let i=-2;i<=2;i++) {
+    const a=(i/2.5)*Math.PI*0.38;
+    ctx.beginPath();
+    ctx.moveTo(cx+r*0.62*Math.sin(a),cy-r*0.1+r*0.3*(1-Math.cos(a*0.8)));
+    ctx.lineTo(cx,cy+r*0.9); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function marquisePath(ctx,cx,cy,rx,ry) {
+  ctx.beginPath(); ctx.moveTo(cx-rx,cy);
+  ctx.bezierCurveTo(cx-rx*0.55,cy-ry,cx+rx*0.55,cy-ry,cx+rx,cy);
+  ctx.bezierCurveTo(cx+rx*0.55,cy+ry,cx-rx*0.55,cy+ry,cx-rx,cy);
+  ctx.closePath();
+}
+function drawMarquise(ctx,cx,cy,rx,ry,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.7;
+  ctx.globalAlpha=0.22; marquisePath(ctx,cx,cy,rx,ry); ctx.stroke();
+  marquisePath(ctx,cx,cy,rx*0.5,ry*0.5); ctx.stroke();
+  ctx.globalAlpha=0.09;
+  [-0.5,0,0.5].forEach(t=>{
+    const a=t*Math.PI;
+    ctx.beginPath(); ctx.moveTo(cx-rx,cy); ctx.lineTo(cx+rx*0.5*Math.cos(a),cy+ry*0.5*Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+rx,cy); ctx.lineTo(cx+rx*0.5*Math.cos(a),cy+ry*0.5*Math.sin(a)); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawCornerMarks(ctx,W,H,color,inset) {
+  const len=14; ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.75;
+  [[inset,inset,1,1],[W-inset,inset,-1,1],[inset,H-inset,1,-1],[W-inset,H-inset,-1,-1]].forEach(([x,y,dx,dy])=>{
+    ctx.beginPath(); ctx.moveTo(x+dx*len,y); ctx.lineTo(x,y); ctx.lineTo(x,y+dy*len); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// ── Card layout ───────────────────────────────────────────────────────────────
+function drawCardLayout(ctx,W,H,v,T,transp) {
+  drawBackground(ctx,W,H,T,transp,20);
+  const PAD=28; let y=PAD;
+  drawCornerMarks(ctx,W,H,T.accent+'35',PAD-6);
+
+  y+=18;
+  if (gemStoryLogo) {
+    const lh=20,lw=gemStoryLogo.width*(lh/gemStoryLogo.height);
+    ctx.save(); ctx.globalAlpha=0.95; ctx.drawImage(gemStoryLogo,W/2-lw/2,y-lh+2,lw,lh); ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle=T.accent; ctx.font='bold 13px Georgia,serif';
+    ctx.textAlign='center'; ctx.letterSpacing='5px'; ctx.fillText('GEM STORY',W/2,y); ctx.restore();
+  }
+  y+=14;
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7.5px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='2.5px'; ctx.fillText('YOUR DIAMOND STORY',W/2,y); ctx.restore();
+  y+=14; hline(ctx,PAD,W-PAD,y,T.divider); y+=20;
+
+  const heroCY=y+82;
+  drawShape(ctx,W/2,heroCY,v.shape,78,T.diamondStroke);
+
+  const caratDisplay=v.carat?v.carat+' ct':'';
+  const caratFS=caratDisplay.length>7?28:38;
+  ctx.save(); ctx.fillStyle=T.text; ctx.font=`bold ${caratFS}px Georgia,serif`;
+  ctx.textAlign='center'; ctx.letterSpacing='1px'; ctx.fillText(caratDisplay,W/2,heroCY+10); ctx.restore();
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7.5px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='3px'; ctx.fillText('CARAT WEIGHT',W/2,heroCY+28); ctx.restore();
+
+  let noteOffset = 0;
+  if (v.note) {
+    ctx.save(); ctx.fillStyle=T.accent; ctx.font='italic 11px Georgia,serif';
+    ctx.textAlign='center'; ctx.letterSpacing='0.5px'; ctx.globalAlpha=0.85;
+    ctx.fillText(v.note,W/2,heroCY+46); ctx.restore();
+    noteOffset=18;
+  }
+
+  y=heroCY+50+noteOffset; hline(ctx,PAD,W-PAD,y,T.divider); y+=20;
+
+  const cols=[{label:'CUT',value:v.cut||''},{label:'COLOR',value:v.color||''},{label:'CLARITY',value:v.clarity||''}];
+  const colW=(W-PAD*2)/3,sLY=y,sVY=y+38;
+  cols.forEach((col,i)=>{
+    const cx=PAD+colW*i+colW/2;
+    if (i>0) vline(ctx,PAD+colW*i,sLY-6,sVY+10,T.divider);
+    ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7.5px sans-serif';
+    ctx.textAlign='center'; ctx.letterSpacing='2px'; ctx.fillText(col.label,cx,sLY); ctx.restore();
+    const fs=col.value.length<=2?30:col.value.length<=4?24:17;
+    ctx.save(); ctx.fillStyle=T.text; ctx.font=`bold ${fs}px Georgia,serif`;
+    ctx.textAlign='center'; ctx.letterSpacing='0px'; ctx.fillText(col.value,cx,sVY); ctx.restore();
+  });
+
+  y=sVY+20; hline(ctx,PAD,W-PAD,y,T.divider); y+=18;
+
+  if (v.report) {
+    ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7.5px sans-serif';
+    ctx.textAlign='center'; ctx.letterSpacing='1.5px'; ctx.fillText('REPORT  '+v.report,W/2,y); ctx.restore();
+    y+=20;
+  }
+
+  const giaImg=currentTheme==='light'?giaLogoBlack:giaLogoWhite;
+  if (giaImg) {
+    const gh=22,gw=giaImg.width*(gh/giaImg.height);
+    ctx.save(); ctx.globalAlpha=0.65; ctx.drawImage(giaImg,W/2-gw/2,y,gw,gh); ctx.restore();
+  }
+
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7.5px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='2.5px';
+  ctx.fillText((SHAPE_NAMES[v.shape]||'Round Brilliant').toUpperCase(),W/2,H-PAD-12); ctx.restore();
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 6.5px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='0.3px'; ctx.globalAlpha=0.4;
+  ctx.fillText('GEM Story is a GIA product · Diamond details are self-reported',W/2,H-PAD+4); ctx.restore();
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle=T.accent+'22'; ctx.lineWidth=1;
+    rrect(ctx,0.5,0.5,W-1,H-1,20); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Retail Tag layout ─────────────────────────────────────────────────────────
+function drawTagLayout(ctx,W,H,v,T,transp) {
+  drawBackground(ctx,W,H,T,transp,14);
+  const PAD=18,divX=148,rX=divX+14;
+
+  drawShape(ctx,divX/2,H/2,v.shape,50,T.diamondStroke);
+  vline(ctx,divX,PAD,H-PAD,T.divider);
+
+  let y=PAD+14;
+  if (gemStoryLogo) {
+    const lh=15,lw=gemStoryLogo.width*(lh/gemStoryLogo.height);
+    ctx.save(); ctx.globalAlpha=0.9; ctx.drawImage(gemStoryLogo,rX,y-lh+2,lw,lh); ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle=T.accent; ctx.font='bold 11px Georgia,serif';
+    ctx.textAlign='left'; ctx.letterSpacing='4px'; ctx.fillText('GEM STORY',rX,y); ctx.restore();
+  }
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7px sans-serif';
+  ctx.textAlign='right'; ctx.letterSpacing='2px';
+  ctx.fillText((SHAPE_NAMES[v.shape]||'Round Brilliant').toUpperCase(),W-PAD,y); ctx.restore();
+
+  y+=12;
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7px sans-serif';
+  ctx.textAlign='left'; ctx.letterSpacing='2px'; ctx.fillText('GEM STORY',rX,y); ctx.restore();
+  y+=10; hline(ctx,rX,W-PAD,y,T.divider); y+=14;
+
+  const rightW=W-PAD-rX,scW=rightW/4;
+  const statCols=[
+    {label:'CARAT WT',value:v.carat?v.carat+' ct':''},
+    {label:'CUT',value:v.cut||''},
+    {label:'COLOR',value:v.color||''},
+    {label:'CLARITY',value:v.clarity||''},
+  ];
+  const svLY=y,svVY=y+26;
+  statCols.forEach((col,i)=>{
+    const cx=rX+scW*i+scW/2;
+    if (i>0) vline(ctx,rX+scW*i,svLY-4,svVY+6,T.divider);
+    ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 6.5px sans-serif';
+    ctx.textAlign='center'; ctx.letterSpacing='1px'; ctx.fillText(col.label,cx,svLY); ctx.restore();
+    const fs=col.value.length<=2?22:col.value.length<=6?16:12;
+    ctx.save(); ctx.fillStyle=T.text; ctx.font=`bold ${fs}px Georgia,serif`;
+    ctx.textAlign='center'; ctx.letterSpacing='0px'; ctx.fillText(col.value,cx,svVY); ctx.restore();
+  });
+
+  y=svVY+12; hline(ctx,rX,W-PAD,y,T.divider); y+=10;
+
+  if (v.note) {
+    ctx.save(); ctx.fillStyle=T.accent; ctx.font='italic 10px Georgia,serif';
+    ctx.textAlign='left'; ctx.letterSpacing='0.3px'; ctx.globalAlpha=0.8;
+    ctx.fillText(v.note,rX,y+9); ctx.restore();
+  }
+
+  const giaImg=currentTheme==='light'?giaLogoBlack:giaLogoWhite;
+  if (giaImg) {
+    const gh=14,gw=giaImg.width*(gh/giaImg.height);
+    ctx.save(); ctx.globalAlpha=0.55; ctx.drawImage(giaImg,rX,y,gw,gh); ctx.restore();
+  }
+  if (v.report) {
+    ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7px sans-serif';
+    ctx.textAlign='center'; ctx.letterSpacing='1px'; ctx.fillText('REPORT  '+v.report,rX+rightW/2,y+9); ctx.restore();
+  }
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 6px sans-serif';
+  ctx.textAlign='right'; ctx.letterSpacing='0px'; ctx.globalAlpha=0.38;
+  ctx.fillText('For sharing only · Not an official GIA document',W-PAD,y+9); ctx.restore();
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle=T.accent+'22'; ctx.lineWidth=1;
+    rrect(ctx,0.5,0.5,W-1,H-1,14); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Stories layout (9:16) ─────────────────────────────────────────────────────
+function drawStoriesLayout(ctx,W,H,v,T,transp) {
+  drawBackground(ctx,W,H,T,transp,24);
+  const PAD=36; let y=PAD;
+  drawCornerMarks(ctx,W,H,T.accent+'30',PAD-8);
+
+  y+=22;
+  if (gemStoryLogo) {
+    const lh=22,lw=gemStoryLogo.width*(lh/gemStoryLogo.height);
+    ctx.save(); ctx.globalAlpha=0.95; ctx.drawImage(gemStoryLogo,W/2-lw/2,y-lh+2,lw,lh); ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle=T.accent; ctx.font='bold 15px Georgia,serif';
+    ctx.textAlign='center'; ctx.letterSpacing='6px'; ctx.fillText('GEM STORY',W/2,y); ctx.restore();
+  }
+  y+=16;
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 8px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='2.5px'; ctx.fillText('GEM STORY',W/2,y); ctx.restore();
+  y+=18; hline(ctx,PAD,W-PAD,y,T.divider); y+=28;
+
+  // Large diamond + hero carat
+  const heroCY=y+100;
+  drawShape(ctx,W/2,heroCY,v.shape,95,T.diamondStroke);
+
+  const caratDisplay=v.carat?v.carat+' ct':'';
+  const caratFS=caratDisplay.length>7?36:48;
+  ctx.save(); ctx.fillStyle=T.text; ctx.font=`bold ${caratFS}px Georgia,serif`;
+  ctx.textAlign='center'; ctx.letterSpacing='1px'; ctx.fillText(caratDisplay,W/2,heroCY+14); ctx.restore();
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 8px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='3px'; ctx.fillText('CARAT WEIGHT',W/2,heroCY+34); ctx.restore();
+
+  if (v.note) {
+    ctx.save(); ctx.fillStyle=T.accent; ctx.font='italic 13px Georgia,serif';
+    ctx.textAlign='center'; ctx.letterSpacing='0.5px'; ctx.globalAlpha=0.85;
+    ctx.fillText(v.note,W/2,heroCY+56); ctx.restore();
+  }
+
+  y=heroCY+75+(v.note?18:0);
+  hline(ctx,PAD,W-PAD,y,T.divider); y+=28;
+
+  // 3-col stats — bigger in stories
+  const cols=[{label:'CUT',value:v.cut||''},{label:'COLOR',value:v.color||''},{label:'CLARITY',value:v.clarity||''}];
+  const colW=(W-PAD*2)/3,sLY=y,sVY=y+46;
+  cols.forEach((col,i)=>{
+    const cx=PAD+colW*i+colW/2;
+    if (i>0) vline(ctx,PAD+colW*i,sLY-8,sVY+12,T.divider);
+    ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 8px sans-serif';
+    ctx.textAlign='center'; ctx.letterSpacing='2px'; ctx.fillText(col.label,cx,sLY); ctx.restore();
+    const fs=col.value.length<=2?36:col.value.length<=4?28:20;
+    ctx.save(); ctx.fillStyle=T.text; ctx.font=`bold ${fs}px Georgia,serif`;
+    ctx.textAlign='center'; ctx.letterSpacing='0px'; ctx.fillText(col.value,cx,sVY); ctx.restore();
+  });
+
+  y=sVY+24; hline(ctx,PAD,W-PAD,y,T.divider); y+=24;
+
+  if (v.report) {
+    ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 8px sans-serif';
+    ctx.textAlign='center'; ctx.letterSpacing='1.5px'; ctx.fillText('REPORT  '+v.report,W/2,y); ctx.restore();
+    y+=22;
+  }
+
+  const giaImg=currentTheme==='light'?giaLogoBlack:giaLogoWhite;
+  if (giaImg) {
+    const gh=26,gw=giaImg.width*(gh/giaImg.height);
+    ctx.save(); ctx.globalAlpha=0.65; ctx.drawImage(giaImg,W/2-gw/2,y,gw,gh); ctx.restore();
+  }
+
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 8px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='2.5px';
+  ctx.fillText((SHAPE_NAMES[v.shape]||'Round Brilliant').toUpperCase(),W/2,H-PAD-14); ctx.restore();
+  ctx.save(); ctx.fillStyle=T.sub; ctx.font='500 7px sans-serif';
+  ctx.textAlign='center'; ctx.letterSpacing='0.3px'; ctx.globalAlpha=0.38;
+  ctx.fillText('GEM Story is a GIA product · Diamond details are self-reported',W/2,H-PAD+2); ctx.restore();
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle=T.accent+'22'; ctx.lineWidth=1;
+    rrect(ctx,0.5,0.5,W-1,H-1,24); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Simple (Strava-strip) layout ──────────────────────────────────────────────
+function drawSimpleLayout(ctx, W, H, v, T, transp) {
+  drawBackground(ctx, W, H, T, transp, 12);
+
+  const PAD = 14;
+  const LOGO_ZONE = 68;
+
+  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  if (giaImg) {
+    const gh = 20, gw = giaImg.width * (gh / giaImg.height);
+    ctx.save(); ctx.globalAlpha = 0.85;
+    ctx.drawImage(giaImg, (LOGO_ZONE - gw) / 2, (H - gh) / 2, gw, gh);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 11px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+    ctx.fillText('GIA', LOGO_ZONE / 2, H / 2 + 4); ctx.restore();
+  }
+
+  vline(ctx, LOGO_ZONE, PAD, H - PAD, T.divider);
+
+  const statsX = LOGO_ZONE + 10;
+  const statsW = W - statsX - PAD;
+  const stats = currentCategory === 'jewelry'
+    ? [
+        { label: 'CARAT',   value: v.carat ? v.carat + ' ct' : '' },
+        { label: 'METAL',   value: v.metal || '' },
+        { label: 'COLOR',   value: v.color || '' },
+        { label: 'CLARITY', value: v.clarity || '' },
+      ]
+    : [
+        { label: 'CARAT',   value: v.carat ? v.carat + ' ct' : '' },
+        { label: 'CUT',     value: v.cut || '' },
+        { label: 'COLOR',   value: v.color || '' },
+        { label: 'CLARITY', value: v.clarity || '' },
+      ];
+  const colW = statsW / stats.length;
+  const valY = H / 2 + 2;
+  const lblY = H / 2 + 16;
+
+  stats.forEach((stat, i) => {
+    const cx = statsX + colW * i + colW / 2;
+    if (i > 0) vline(ctx, statsX + colW * i, PAD, H - PAD, T.divider);
+    const fs = stat.value.length <= 3 ? 20 : stat.value.length <= 8 ? 16 : 13;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, valY); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 7px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
+    ctx.fillText(stat.label, cx, lblY); ctx.restore();
+  });
+
+  if (v.note) {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'italic 8.5px Georgia,serif';
+    ctx.textAlign = 'right'; ctx.globalAlpha = 0.7;
+    ctx.fillText(v.note, W - PAD, H - 5); ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 12); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Simple 2 (stacked, logo at bottom) ───────────────────────────────────────
+function drawSimple2Layout(ctx, W, H, v, T, transp) {
+  drawBackground(ctx, W, H, T, transp, 14);
+  const PAD = 12;
+
+  // Carat — large centered at top
+  const caratDisplay = v.carat ? v.carat + ' ct' : '';
+  const caratFS = caratDisplay.length > 7 ? 18 : 24;
+  const caratY = PAD + 20;
+  ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
+  ctx.textAlign = 'center'; ctx.fillText(caratDisplay, W / 2, caratY); ctx.restore();
+
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+  ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+  ctx.fillText('CARAT WEIGHT', W / 2, caratY + 12); ctx.restore();
+
+  // Divider
+  const div1Y = caratY + 20;
+  hline(ctx, PAD, W - PAD, div1Y, T.divider);
+
+  // 3-col stats
+  const col1 = currentCategory === 'jewelry'
+    ? { label: 'METAL',   value: v.metal || '' }
+    : { label: 'CUT',     value: v.cut || '' };
+  const stats = [col1, { label: 'COLOR', value: v.color || '' }, { label: 'CLARITY', value: v.clarity || '' }];
+  const colW = (W - PAD * 2) / 3;
+  const statValY = div1Y + 17;
+  const statLblY = div1Y + 29;
+
+  stats.forEach((stat, i) => {
+    const cx = PAD + colW * i + colW / 2;
+    if (i > 0) vline(ctx, PAD + colW * i, div1Y + 4, statLblY + 3, T.divider);
+    const fs = stat.value.length <= 2 ? 15 : stat.value.length <= 9 ? 11 : 9;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, statValY); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
+    ctx.fillText(stat.label, cx, statLblY); ctx.restore();
+  });
+
+  // Divider above logo
+  const div2Y = statLblY + 10;
+  hline(ctx, PAD, W - PAD, div2Y, T.divider);
+
+  // GIA logo — bottom center, large
+  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  const LOGO_H = 26;
+  const logoY = div2Y + (H - div2Y - LOGO_H) / 2;
+  if (giaImg) {
+    const gw = giaImg.width * (LOGO_H / giaImg.height);
+    ctx.save(); ctx.globalAlpha = 0.92;
+    ctx.drawImage(giaImg, (W - gw) / 2, logoY, gw, LOGO_H);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 14px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '3px';
+    ctx.fillText('GIA', W / 2, logoY + 14); ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 14); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Main draw ─────────────────────────────────────────────────────────────────
+function draw(targetCanvas) {
+  const canvas=targetCanvas||document.getElementById('sticker');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const v=getValues(),T=THEMES[currentTheme];
+  const transp=targetCanvas?true:isTransparent;
+  ctx.clearRect(0,0,W,H);
+  if (currentFormat==='tag') drawTagLayout(ctx,W,H,v,T,transp);
+  else if (currentFormat==='stories') drawStoriesLayout(ctx,W,H,v,T,transp);
+  else if (currentFormat==='simple') drawSimpleLayout(ctx,W,H,v,T,transp);
+  else if (currentFormat==='simple2') drawSimple2Layout(ctx,W,H,v,T,transp);
+  else drawCardLayout(ctx,W,H,v,T,transp);
+}
+
+// ── Download ──────────────────────────────────────────────────────────────────
+function getExportCanvas() {
+  if (!isTransparent) return document.getElementById('sticker');
+  const orig = document.getElementById('sticker');
+  const off = document.createElement('canvas');
+  off.width = orig.width; off.height = orig.height;
+  draw(off);
+  return off;
+}
+
+function downloadPNG() {
+  const v = getValues();
+  const suffix = isTransparent ? '-transparent' : '';
+  const filename = `gemstory-${v.carat||'x'}ct-${v.cut||'x'}-${v.color||'x'}-${v.clarity||'x'}${suffix}.png`;
+  const canvas = getExportCanvas();
+  try {
+    const dataUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  } catch(e) {
+    // Canvas tainted by external images on file:// — try toBlob
+    try {
+      canvas.toBlob(blob => {
+        if (!blob) { showExportError(); return; }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    } catch(e2) { showExportError(); }
+  }
+}
+
+function showExportError() {
+  alert('Export blocked by browser security.\n\nOpen this file via a local server (e.g. Live Server in VS Code) or host it online — this is a one-time setup issue with file:// protocol.');
+}
+
+function triggerDownload(blob, filename) {
+  if (!blob) { showExportError(); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+draw();
+</script>
+</body>
+</html>
