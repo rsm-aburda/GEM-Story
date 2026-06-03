@@ -183,20 +183,28 @@
     .hero-btn:active { transform: scale(0.98); }
 
     .hero-hint {
-      font-size: 10px;
-      letter-spacing: 1.5px;
-      color: #555;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: #666;
       text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
     .hero-hint span {
-      color: #888;
+      color: #ccc;
       cursor: pointer;
-      transition: color 0.15s;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      text-decoration-color: #444;
+      transition: all 0.15s;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      letter-spacing: 1px;
     }
-    .hero-hint span:hover { color: #d4af6a; text-decoration-color: #d4af6a; }
+    .hero-hint span:hover { color: #d4af6a; border-color: rgba(212,175,106,0.4); background: rgba(212,175,106,0.08); }
 
     /* ── PAGE LOAD ANIMATIONS ─────────────────────────────────────────────── */
     @keyframes slideUp {
@@ -741,10 +749,10 @@
     </div>
 
     <div class="hero-hint">
-      Try a demo:
-      <span onclick="quickDemo('1234')">1234</span> &nbsp;
-      <span onclick="quickDemo('5678')">5678</span> &nbsp;
-      <span onclick="quickDemo('1111')">1111 (Lab)</span>
+      Try a demo report:
+      <span onclick="quickDemo('1234')">1234</span>
+      <span onclick="quickDemo('5678')">5678</span>
+      <span onclick="quickDemo('1111')">1111 Lab</span>
     </div>
   </div>
 
@@ -852,10 +860,12 @@
       <hr class="divider" />
 
       <div class="btn-row">
-        <button class="btn-secondary" id="copyBtn" onclick="copyToClipboard()">Copy</button>
-        <button class="btn-secondary" id="shareBtn" onclick="shareCard()">Share</button>
+        <button class="btn-primary" id="copyBtn" onclick="copyToClipboard()">Copy Sticker</button>
+        <a class="btn-secondary" href="https://www.gia.edu/report-check-landing" target="_blank"
+          style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1;">
+          See Full Report
+        </a>
       </div>
-      <button class="btn-primary" onclick="downloadPNG()">Get My GEM Story</button>
 
     </div>
 
