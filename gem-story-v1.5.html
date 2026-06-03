@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEM Story — by GIA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #0e0e0e;
+      color: #f0ece0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #1e1e1e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-text { font-size: 18px; font-weight: 700; letter-spacing: 3px; color: #d4af6a; text-transform: uppercase; }
+    .logo-sub  { font-size: 9px; letter-spacing: 2px; color: #444; text-transform: uppercase; margin-top: 2px; }
+
+    .verified-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #0d1a0d;
+      border: 1px solid #2a5a2a;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #5aaa5a;
+    }
+    .verified-badge.show { display: flex; }
+    .verified-dot { width: 6px; height: 6px; border-radius: 50%; background: #5aaa5a; }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    @media (min-width: 768px) {
+      .main { flex-direction: row; }
+    }
+
+    /* ── FORM PANEL ── */
+    .form-panel {
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      border-bottom: 1px solid #1e1e1e;
+    }
+
+    @media (min-width: 768px) {
+      .form-panel {
+        width: 320px;
+        min-width: 280px;
+        border-bottom: none;
+        border-right: 1px solid #1e1e1e;
+        overflow-y: auto;
+        max-height: calc(100vh - 60px);
+      }
+    }
+
+    .section-label {
+      font-size: 9px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #d4af6a;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    label {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #555;
+    }
+
+    input, select {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #f0ece0;
+      font-size: 15px;
+      font-family: 'Georgia', serif;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+      -webkit-appearance: none;
+    }
+
+    input:focus, select:focus { border-color: #d4af6a; }
+    select option { background: #161616; }
+
+    /* Report lookup row */
+    .lookup-row { display: flex; gap: 8px; }
+    .lookup-row input { flex: 1; }
+
+    .btn-lookup {
+      padding: 11px 16px;
+      border-radius: 8px;
+      border: 1px solid #d4af6a55;
+      background: #1a1608;
+      color: #d4af6a;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      white-space: nowrap;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-lookup:hover { background: #251f0a; border-color: #d4af6a; }
+    .btn-lookup:active { transform: scale(0.97); }
+
+    /* Stone details card (populated after lookup) */
+    .stone-card {
+      display: none;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 14px 16px;
+      gap: 10px;
+      flex-direction: column;
+    }
+    .stone-card.show { display: flex; }
+
+    .stone-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stone-origin {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #d4af6a;
+    }
+
+    .stone-report {
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: #333;
+    }
+
+    .stone-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stone-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stone-stat-val {
+      font-size: 16px;
+      font-weight: bold;
+      color: #f0ece0;
+    }
+
+    .stone-stat-lbl {
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #444;
+    }
+
+    .stone-carat {
+      font-size: 22px;
+      font-weight: bold;
+      color: #f0ece0;
+    }
+
+    .divider { border: none; border-top: 1px solid #1e1e1e; }
+
+    /* Theme + format buttons */
+    .btn-row-sm {
+      display: flex;
+      gap: 6px;
+    }
+
+    .theme-btn {
+      flex: 1;
+      padding: 9px 4px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #161616;
+      color: #555;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Georgia', serif;
+    }
+    .theme-btn:hover { border-color: #444; color: #aaa; }
+    .theme-btn.active { border-color: #d4af6a; color: #d4af6a; background: #1a1608; }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+    .toggle-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #777; }
+    .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; inset: 0; background: #2a2a2a; border-radius: 24px; transition: background 0.2s; }
+    .toggle input:checked + .toggle-track { background: #d4af6a; }
+    .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s; pointer-events: none; }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+    /* Note input */
+    .note-hint { font-size: 9px; color: #333; letter-spacing: 0.5px; }
+
+    /* Action buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: none;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, #d4af6a, #b8922f);
+      color: #0e0e0e;
+      font-weight: 700;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #2a2a2a;
+      background: #161616;
+      color: #555;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: all 0.15s;
+    }
+    .btn-secondary:hover { border-color: #d4af6a; color: #d4af6a; }
+    .btn-secondary.active-state { border-color: #d4af6a; color: #d4af6a; }
+    .btn-secondary:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Empty state hint */
+    .lookup-hint {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #2a2a2a;
+      text-align: center;
+      padding: 10px;
+      border: 1px dashed #1e1e1e;
+      border-radius: 8px;
+      line-height: 1.7;
+    }
+
+    /* ── PREVIEW PANEL ── */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background: #080808;
+      min-height: 280px;
+    }
+
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .canvas-shell {
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.7), 0 0 0 1px #222;
+      background-image:
+        linear-gradient(45deg, #2a2a2a 25%, transparent 25%),
+        linear-gradient(-45deg, #2a2a2a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2a2a2a 75%),
+        linear-gradient(-45deg, transparent 75%, #2a2a2a 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: #1a1a1a;
+      max-width: 100%;
+    }
+
+    .canvas-shell.solid-bg {
+      background-image: none;
+      background-color: #111;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .preview-hint {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #2a2a2a;
+    }
+
+    .no-report-overlay {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #2a2a2a;
+      text-align: center;
+      line-height: 2;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <img src="assets/GIA_White_logo-removebg-preview.png" height="22" alt="GIA" onerror="this.style.display='none'" />
+    <div>
+      <div class="logo-text">GEM Story</div>
+      <div class="logo-sub">by GIA</div>
+    </div>
+  </div>
+  <div class="verified-badge" id="verifiedBadge">
+    <div class="verified-dot"></div>
+    GIA Verified
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- FORM -->
+  <div class="form-panel">
+
+    <div class="section-label">Your GIA Report</div>
+
+    <div class="field">
+      <label>Report Number</label>
+      <div class="lookup-row">
+        <input type="text" id="reportNum" placeholder="e.g. 2141438167" maxlength="20"
+          onkeydown="if(event.key==='Enter') lookupReport()" />
+        <button class="btn-lookup" id="lookupBtn" onclick="lookupReport()">Look Up</button>
+      </div>
+    </div>
+
+    <div class="lookup-hint" id="lookupHint">
+      Enter your GIA report number to generate your verified GEM Story sticker.
+    </div>
+
+    <!-- Stone details card — shown after lookup -->
+    <div class="stone-card" id="stoneCard">
+      <div class="stone-card-header">
+        <div class="stone-origin" id="stoneOrigin">Natural Diamond</div>
+        <div class="stone-report" id="stoneReportLabel">Report #1234</div>
+      </div>
+      <div style="display:flex; align-items:baseline; gap:8px;">
+        <div class="stone-carat" id="stoneCarat">1.01 ct</div>
+        <div style="font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#444" id="stoneShape">Round Brilliant</div>
+      </div>
+      <div class="stone-stats">
+        <div class="stone-stat">
+          <div class="stone-stat-val" id="statCut">Excellent</div>
+          <div class="stone-stat-lbl">Cut</div>
+        </div>
+        <div class="stone-stat">
+          <div class="stone-stat-val" id="statColor">F</div>
+          <div class="stone-stat-lbl">Color</div>
+        </div>
+        <div class="stone-stat">
+          <div class="stone-stat-val" id="statClarity">SI1</div>
+          <div class="stone-stat-lbl">Clarity</div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-label">Personalize</div>
+
+    <div class="field">
+      <label>Personal Note <span style="color:#2a2a2a">(optional)</span></label>
+      <input type="text" id="personalNote" placeholder="For Sarah · May 2026" maxlength="36"
+        oninput="draw()" />
+      <div class="note-hint">Shown on sticker. Keep it short.</div>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-label">Style</div>
+
+    <div class="field">
+      <label>Format</label>
+      <div class="btn-row-sm">
+        <button class="theme-btn active" onclick="setFormat('simple',this)">Simple 1</button>
+        <button class="theme-btn" onclick="setFormat('simple2',this)">Simple 2</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Theme</label>
+      <div class="btn-row-sm">
+        <button class="theme-btn active" onclick="setTheme('dark',this)">Dark</button>
+        <button class="theme-btn" onclick="setTheme('light',this)">Light</button>
+        <button class="theme-btn" onclick="setTheme('blush',this)">Blush</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Transparent Background</span>
+      <label class="toggle">
+        <input type="checkbox" id="transparentToggle" onchange="onTransparentToggle()" />
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <div class="toggle-row" id="glassRow" style="display:none">
+      <span class="toggle-label">Glass Backdrop</span>
+      <label class="toggle">
+        <input type="checkbox" id="glassToggle" onchange="onGlassToggle()" />
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="btn-row">
+      <button class="btn-secondary" id="copyBtn" onclick="copyToClipboard()" disabled>Copy</button>
+      <button class="btn-secondary" id="shareBtn" onclick="shareCard()" disabled>Share</button>
+    </div>
+    <button class="btn-primary" id="downloadBtn" onclick="downloadPNG()" disabled>
+      Get My GEM Story
+    </button>
+
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-wrap">
+      <div class="canvas-shell solid-bg" id="canvasShell">
+        <canvas id="sticker" width="460" height="84"></canvas>
+      </div>
+      <div class="preview-hint" id="previewHint">Enter report number to begin</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let currentTheme   = 'dark';
+let currentFormat  = 'simple';
+let isTransparent  = false;
+let isGlass        = false;
+let isVerified     = false;
+let giaLogoWhite   = null;
+let giaLogoBlack   = null;
+
+// ── Demo report data ──────────────────────────────────────────────────────────
+const DEMO_REPORTS = {
+  '1234':       { carat:'1.01', cut:'Excellent',  color:'F',  clarity:'SI1',  shape:'round',   origin:'Natural'   },
+  '2141438167': { carat:'1.01', cut:'Excellent',  color:'F',  clarity:'SI1',  shape:'round',   origin:'Natural'   },
+  '5678':       { carat:'2.47', cut:'Excellent',  color:'D',  clarity:'VVS2', shape:'oval',    origin:'Natural'   },
+  '9999':       { carat:'3.18', cut:'Excellent',  color:'E',  clarity:'FL',   shape:'round',   origin:'Natural'   },
+  '1111':       { carat:'0.91', cut:'Very Good',  color:'G',  clarity:'VS1',  shape:'cushion', origin:'Lab-Grown' },
+};
+
+const SHAPE_NAMES = {
+  round:'Round Brilliant', oval:'Oval', princess:'Princess',
+  emerald:'Emerald', cushion:'Cushion', pear:'Pear', marquise:'Marquise',
+};
+
+// ── Themes ────────────────────────────────────────────────────────────────────
+const THEMES = {
+  dark: {
+    bg: ['#0d0d0d','#181410'], border:'#d4af6a', accent:'#d4af6a',
+    text:'#f0ece0', sub:'#555555', divider:'rgba(212,175,106,0.18)',
+  },
+  light: {
+    bg: ['#f7f2e9','#ede3ce'], border:'#b8922f', accent:'#7a5c12',
+    text:'#1a1208', sub:'#8a7a60', divider:'rgba(122,92,18,0.2)',
+  },
+  blush: {
+    bg: ['#160b0f','#221018'], border:'#e8a0b0', accent:'#e8a0b0',
+    text:'#fceef2', sub:'#7a5565', divider:'rgba(232,160,176,0.18)',
+  },
+};
+
+// ── Load assets ───────────────────────────────────────────────────────────────
+function tryLoadImage(src, cb) {
+  const img = new Image();
+  img.onload = () => cb(img);
+  img.onerror = () => cb(null);
+  img.src = src;
+}
+tryLoadImage('assets/GIA_White_logo-removebg-preview.png', img => { giaLogoWhite = img; draw(); });
+tryLoadImage('assets/gia-logo Black.png',                  img => { giaLogoBlack  = img; draw(); });
+
+// ── Report lookup ─────────────────────────────────────────────────────────────
+function lookupReport() {
+  const num = document.getElementById('reportNum').value.trim();
+  if (!num) return;
+
+  const btn = document.getElementById('lookupBtn');
+  btn.textContent = 'Loading...';
+  btn.style.opacity = '0.5';
+
+  setTimeout(() => {
+    btn.textContent = 'Look Up';
+    btn.style.opacity = '1';
+
+    const data = DEMO_REPORTS[num] || {
+      carat:'2.10', cut:'Excellent', color:'D', clarity:'VS1',
+      shape:'oval', origin:'Natural',
+    };
+
+    populateStone(data, num);
+  }, 600);
+}
+
+function populateStone(data, reportNum) {
+  isVerified = true;
+
+  // Update stone card
+  document.getElementById('stoneOrigin').textContent    = data.origin + ' Diamond';
+  document.getElementById('stoneReportLabel').textContent = 'Report #' + reportNum;
+  document.getElementById('stoneCarat').textContent     = data.carat + ' ct';
+  document.getElementById('stoneShape').textContent     = SHAPE_NAMES[data.shape] || 'Round Brilliant';
+  document.getElementById('statCut').textContent        = data.cut;
+  document.getElementById('statColor').textContent      = data.color;
+  document.getElementById('statClarity').textContent    = data.clarity;
+
+  // Show UI elements
+  document.getElementById('stoneCard').classList.add('show');
+  document.getElementById('lookupHint').style.display = 'none';
+  document.getElementById('verifiedBadge').classList.add('show');
+  document.getElementById('previewHint').textContent = 'Live preview';
+
+  // Enable buttons
+  ['downloadBtn','copyBtn','shareBtn'].forEach(id => {
+    document.getElementById(id).disabled = false;
+  });
+
+  draw();
+}
+
+function getValues() {
+  const card = document.getElementById('stoneCard');
+  if (!card.classList.contains('show')) return null;
+  return {
+    carat:   document.getElementById('stoneCarat').textContent.replace(' ct',''),
+    cut:     document.getElementById('statCut').textContent,
+    color:   document.getElementById('statColor').textContent,
+    clarity: document.getElementById('statClarity').textContent,
+    shape:   getShapeKey(),
+    origin:  document.getElementById('stoneOrigin').textContent.replace(' Diamond',''),
+    report:  document.getElementById('reportNum').value.trim(),
+    note:    document.getElementById('personalNote').value,
+  };
+}
+
+function getShapeKey() {
+  const name = document.getElementById('stoneShape').textContent;
+  return Object.keys(SHAPE_NAMES).find(k => SHAPE_NAMES[k] === name) || 'round';
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+function setFormat(name, btn) {
+  currentFormat = name;
+  const canvas = document.getElementById('sticker');
+  if (name === 'simple')  { canvas.width = 460; canvas.height = 84; }
+  if (name === 'simple2') { canvas.width = 200; canvas.height = 140; }
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    if (b.onclick && b.onclick.toString().includes('setFormat')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  draw();
+}
+
+function setTheme(name, btn) {
+  currentTheme = name;
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    if (b.onclick && b.onclick.toString().includes('setTheme')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  draw();
+}
+
+function onTransparentToggle() {
+  isTransparent = document.getElementById('transparentToggle').checked;
+  document.getElementById('canvasShell').classList.toggle('solid-bg', !isTransparent);
+  document.getElementById('glassRow').style.display = isTransparent ? 'flex' : 'none';
+  if (!isTransparent) { isGlass = false; document.getElementById('glassToggle').checked = false; }
+  draw();
+}
+
+function onGlassToggle() {
+  isGlass = document.getElementById('glassToggle').checked;
+  draw();
+}
+
+// ── Canvas helpers ────────────────────────────────────────────────────────────
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function hline(ctx,x1,x2,y,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke(); ctx.restore();
+}
+function vline(ctx,x,y1,y2,color) {
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y2); ctx.stroke(); ctx.restore();
+}
+
+function drawBackground(ctx, W, H, T, transp, radius) {
+  if (transp && !isGlass) return;
+  const alpha = (transp && isGlass) ? 0.52 : 1;
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, T.bg[0]);
+  grad.addColorStop(1, T.bg[1]);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = grad;
+  rrect(ctx, 0, 0, W, H, radius);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ── Simple 1 — horizontal strip ───────────────────────────────────────────────
+function drawSimple1(ctx, W, H, v, T, transp) {
+  drawBackground(ctx, W, H, T, transp, 12);
+
+  const PAD = 14;
+  const LOGO_ZONE = 68;
+
+  // GIA logo
+  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  if (giaImg) {
+    const gh = 20, gw = giaImg.width * (gh / giaImg.height);
+    ctx.save(); ctx.globalAlpha = 0.9;
+    ctx.drawImage(giaImg, (LOGO_ZONE - gw) / 2, (H - gh) / 2, gw, gh);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 10px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.fillText('GIA', LOGO_ZONE / 2, H / 2 + 4); ctx.restore();
+  }
+
+  vline(ctx, LOGO_ZONE, PAD, H - PAD, T.divider);
+
+  // Stats: CARAT | CUT | COLOR | CLARITY
+  const statsX = LOGO_ZONE + 10;
+  const statsW  = W - statsX - PAD;
+  const stats = [
+    { label: 'CARAT',   value: v.carat + ' ct' },
+    { label: 'CUT',     value: v.cut },
+    { label: 'COLOR',   value: v.color },
+    { label: 'CLARITY', value: v.clarity },
+  ];
+  const colW = statsW / stats.length;
+  const valY = H / 2 + 2;
+  const lblY = H / 2 + 16;
+
+  stats.forEach((stat, i) => {
+    const cx = statsX + colW * i + colW / 2;
+    if (i > 0) vline(ctx, statsX + colW * i, PAD, H - PAD, T.divider);
+    const fs = stat.value.length <= 3 ? 20 : stat.value.length <= 8 ? 16 : 13;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, valY); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
+    ctx.fillText(stat.label, cx, lblY); ctx.restore();
+  });
+
+  if (v.note) {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'italic 8px Georgia,serif';
+    ctx.textAlign = 'right'; ctx.globalAlpha = 0.65;
+    ctx.fillText(v.note, W - PAD, H - 5); ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 12); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Simple 2 — stacked ────────────────────────────────────────────────────────
+function drawSimple2(ctx, W, H, v, T, transp) {
+  drawBackground(ctx, W, H, T, transp, 14);
+  const PAD = 12;
+
+  // Origin label at top
+  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '500 7px sans-serif';
+  ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+  ctx.fillText(v.origin.toUpperCase() + ' DIAMOND', W / 2, PAD + 9); ctx.restore();
+
+  // Divider
+  hline(ctx, PAD, W - PAD, PAD + 14, T.divider);
+
+  // Carat
+  const caratDisplay = v.carat + ' ct';
+  const caratFS = caratDisplay.length > 7 ? 18 : 24;
+  const caratY = PAD + 35;
+  ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
+  ctx.textAlign = 'center'; ctx.fillText(caratDisplay, W / 2, caratY); ctx.restore();
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+  ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+  ctx.fillText('CARAT WEIGHT', W / 2, caratY + 11); ctx.restore();
+
+  // Divider
+  const div2Y = caratY + 18;
+  hline(ctx, PAD, W - PAD, div2Y, T.divider);
+
+  // 3-col stats: Cut | Color | Clarity
+  const stats = [
+    { label: 'CUT',     value: v.cut },
+    { label: 'COLOR',   value: v.color },
+    { label: 'CLARITY', value: v.clarity },
+  ];
+  const colW = (W - PAD * 2) / 3;
+  const statValY = div2Y + 15;
+  const statLblY = div2Y + 26;
+
+  stats.forEach((stat, i) => {
+    const cx = PAD + colW * i + colW / 2;
+    if (i > 0) vline(ctx, PAD + colW * i, div2Y + 4, statLblY + 3, T.divider);
+    const fs = stat.value.length <= 2 ? 14 : stat.value.length <= 9 ? 11 : 9;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(stat.value, cx, statValY); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
+    ctx.fillText(stat.label, cx, statLblY); ctx.restore();
+  });
+
+  // Divider above logo
+  const div3Y = statLblY + 9;
+  hline(ctx, PAD, W - PAD, div3Y, T.divider);
+
+  // GIA logo — bottom, large
+  const giaImg = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  const LOGO_H = 24;
+  const logoY = div3Y + (H - div3Y - LOGO_H) / 2;
+  if (giaImg) {
+    const gw = giaImg.width * (LOGO_H / giaImg.height);
+    ctx.save(); ctx.globalAlpha = 0.92;
+    ctx.drawImage(giaImg, (W - gw) / 2, logoY, gw, LOGO_H);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.fillStyle = T.accent; ctx.font = 'bold 13px Georgia,serif';
+    ctx.textAlign = 'center'; ctx.fillText('GIA', W / 2, logoY + 13); ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W - 1, H - 1, 14); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+function drawEmpty(ctx, W, H, T) {
+  ctx.save();
+  ctx.fillStyle = '#111';
+  rrect(ctx, 0, 0, W, H, 12);
+  ctx.fill();
+  ctx.fillStyle = '#222';
+  ctx.font = '500 8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.letterSpacing = '1.5px';
+  ctx.fillText('ENTER REPORT NUMBER', W / 2, H / 2 + 3);
+  ctx.restore();
+}
+
+// ── Main draw ─────────────────────────────────────────────────────────────────
+function draw(targetCanvas) {
+  const canvas = targetCanvas || document.getElementById('sticker');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const T = THEMES[currentTheme];
+  const transp = targetCanvas ? true : isTransparent;
+  ctx.clearRect(0, 0, W, H);
+
+  const v = getValues();
+  if (!v) { drawEmpty(ctx, W, H, T); return; }
+
+  if (currentFormat === 'simple2') drawSimple2(ctx, W, H, v, T, transp);
+  else drawSimple1(ctx, W, H, v, T, transp);
+}
+
+// ── Export helpers ────────────────────────────────────────────────────────────
+function getExportCanvas() {
+  if (!isTransparent) return document.getElementById('sticker');
+  const orig = document.getElementById('sticker');
+  const off = document.createElement('canvas');
+  off.width = orig.width; off.height = orig.height;
+  draw(off);
+  return off;
+}
+
+function downloadPNG() {
+  const v = getValues();
+  if (!v) return;
+  const filename = `gemstory-${v.carat}ct-${v.color}-${v.clarity}.png`;
+  const canvas = getExportCanvas();
+  try {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  } catch(e) {
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  }
+}
+
+async function copyToClipboard() {
+  const canvas = getExportCanvas();
+  const btn = document.getElementById('copyBtn');
+  canvas.toBlob(async blob => {
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+        btn.textContent = 'Copied!'; btn.classList.add('active-state');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('active-state'); }, 1800);
+        return;
+      } catch(e) {}
+    }
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    btn.textContent = 'Opened';
+    setTimeout(() => { btn.textContent = 'Copy'; URL.revokeObjectURL(url); }, 2500);
+  });
+}
+
+async function shareCard() {
+  const canvas = getExportCanvas();
+  const btn = document.getElementById('shareBtn');
+  canvas.toBlob(async blob => {
+    const file = new File([blob], 'gemstory.png', {type: 'image/png'});
+    if (navigator.share && navigator.canShare({files: [file]})) {
+      try { await navigator.share({files: [file], title: 'GEM Story'}); }
+      catch(e) { if (e.name !== 'AbortError') downloadFallback(blob); }
+    } else {
+      downloadFallback(blob);
+      btn.textContent = 'Downloaded';
+      setTimeout(() => { btn.textContent = 'Share'; }, 2000);
+    }
+  });
+}
+
+function downloadFallback(blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'gemstory.png';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById('personalNote').addEventListener('input', draw);
+
+draw();
+</script>
+</body>
+</html>
