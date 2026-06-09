@@ -732,6 +732,30 @@
       color: #e0b8d4;
     }
 
+    .paste-toast {
+      position: fixed;
+      bottom: 110px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--gold-lt);
+      text-align: center;
+      z-index: 9999;
+      font-family: 'Georgia', serif;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      animation: toastIn 0.25s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
     /* Preview panel */
     .preview-panel {
       flex: 1;
@@ -987,7 +1011,7 @@
         </a>
       </div>
 
-      <button class="btn-blush" onclick="shareCard()">Share Sticker</button>
+      <button class="btn-blush" onclick="addToInstagramStory()">Add to Instagram Story</button>
 
       <button class="btn-ghost" onclick="resetToLanding()">
         Look up another stone
@@ -1447,34 +1471,81 @@ function downloadPNG() {
   }
 }
 
+function getTransparentCanvas() {
+  // Always returns a transparent-background sticker — ideal for pasting onto photos/stories
+  const src = document.getElementById('sticker');
+  const off = document.createElement('canvas');
+  off.width = src.width; off.height = src.height;
+  draw(off); // passing a target forces transp=true inside draw()
+  return off;
+}
+
 async function copyToClipboard() {
   if (!currentData) return;
   const btn = document.getElementById('copyBtn');
 
-  function confirm(msg) {
+  function showConfirm(msg) {
     btn.textContent = msg;
     btn.classList.add('active-state');
     setTimeout(() => { btn.textContent = 'Copy Sticker'; btn.classList.remove('active-state'); }, 2000);
   }
 
-  // Pass blob as a Promise inside ClipboardItem — required for iOS Safari to keep user-gesture context
+  // Always copy transparent so it pastes cleanly onto photos and Instagram stories
   if (navigator.clipboard && window.ClipboardItem) {
     try {
       await navigator.clipboard.write([
         new ClipboardItem({
-          'image/png': new Promise(resolve => getExportCanvas().toBlob(resolve))
+          'image/png': new Promise(resolve => getTransparentCanvas().toBlob(resolve))
         })
       ]);
-      confirm('Copied!');
+      showConfirm('Copied!');
       return;
     } catch(e) {}
   }
 
-  // Fallback: open image in new tab so user can long-press save
-  getExportCanvas().toBlob(blob => {
+  // Fallback: open image in new tab for long-press save
+  getTransparentCanvas().toBlob(blob => {
     window.open(URL.createObjectURL(blob), '_blank');
-    confirm('Opened!');
+    showConfirm('Opened!');
   });
+}
+
+async function addToInstagramStory() {
+  if (!currentData) return;
+
+  // Copy sticker to clipboard
+  let copied = false;
+  if (navigator.clipboard && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': new Promise(resolve => getTransparentCanvas().toBlob(resolve))
+        })
+      ]);
+      copied = true;
+    } catch(e) {}
+  }
+
+  const ua = navigator.userAgent;
+  const isIOS     = /iPhone|iPad|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+
+  if (copied && (isIOS || isAndroid)) {
+    // Open Instagram story camera — sticker is on clipboard ready to paste
+    window.location.href = isIOS
+      ? 'instagram://story-camera'
+      : 'intent://instagram.com/#Intent;package=com.instagram.android;scheme=https;end';
+
+    // Show paste instruction toast
+    const toast = document.createElement('div');
+    toast.className = 'paste-toast';
+    toast.textContent = 'Tap and hold in your story to paste';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 4000);
+  } else {
+    // Desktop or clipboard failed: fall back to share sheet
+    shareCard();
+  }
 }
 
 async function shareCard() {
