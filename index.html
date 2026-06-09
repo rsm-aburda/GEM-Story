@@ -958,11 +958,12 @@ function tryLoad(src, cb) {
   img.src = src;
 }
 
-tryLoad('assets/GIA logo horizontal white.svg', img => {
+// Use PNGs for canvas drawing (SVGs rasterize blurry in canvas context)
+tryLoad('assets/GIA_White_logo-removebg-preview.png', img => {
   giaLogoWhite = img;
   draw();
 });
-tryLoad('assets/GIA logo horizontal black.svg', img => {
+tryLoad('assets/gia-logo Black.png', img => {
   giaLogoBlack = img;
   draw();
 });
