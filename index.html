@@ -766,20 +766,27 @@
 
     /* ── MOBILE CAROUSEL ─────────────────────────────────────────────────────── */
     @media (max-width: 768px) {
-      #landing { padding-top: 64px; }
+      /* Push content below landing logo */
+      #landing { padding-top: 56px; }
 
-      .carousel-wrap {
-        height: 300px;
-        max-width: 100%;
-      }
+      /* Shorter carousel wrap so hero copy fits on screen */
+      .carousel-wrap { height: 210px; }
 
+      /* Smaller base card on mobile */
+      .c-card { width: 115px; height: 172px; }
+
+      /* Slightly larger active card */
       .c-card.pos-center {
-        width: min(72vw, 220px);
-        height: 280px;
+        width: 132px;
+        height: 196px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.8);
       }
 
-      /* Use swipe on mobile — arrows not needed */
-      .c-arrow { display: none; }
+      /* Tighter fan offsets so side cards peek without overflowing */
+      .c-card.pos-left1  { transform: translateX(-105px) scale(0.82); }
+      .c-card.pos-right1 { transform: translateX(105px)  scale(0.82); }
+      .c-card.pos-left2  { transform: translateX(-185px) scale(0.65); }
+      .c-card.pos-right2 { transform: translateX(185px)  scale(0.65); }
     }
 
   </style>
@@ -1458,24 +1465,16 @@ async function shareCard() {
   const total  = cards.length;
   let current  = 0, timer;
 
-  function isMobile() { return window.innerWidth <= 768; }
-
   function render() {
-    const mobile = isMobile();
     cards.forEach((card, i) => {
       card.className = 'c-card';
       const offset = ((i - current) % total + total) % total;
-      if (mobile) {
-        // On mobile: only the active card is visible, no fan
-        card.classList.add(offset === 0 ? 'pos-center' : 'pos-hidden');
-      } else {
-        if      (offset === 0)          card.classList.add('pos-center');
-        else if (offset === 1)          card.classList.add('pos-right1');
-        else if (offset === 2)          card.classList.add('pos-right2');
-        else if (offset === total - 1)  card.classList.add('pos-left1');
-        else if (offset === total - 2)  card.classList.add('pos-left2');
-        else                            card.classList.add('pos-hidden');
-      }
+      if      (offset === 0)          card.classList.add('pos-center');
+      else if (offset === 1)          card.classList.add('pos-right1');
+      else if (offset === 2)          card.classList.add('pos-right2');
+      else if (offset === total - 1)  card.classList.add('pos-left1');
+      else if (offset === total - 2)  card.classList.add('pos-left2');
+      else                            card.classList.add('pos-hidden');
     });
     dots.forEach((d, i) => d.classList.toggle('active', i === current));
   }
