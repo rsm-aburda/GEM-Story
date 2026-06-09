@@ -712,22 +712,25 @@
     }
     .btn-ghost:hover { color: var(--gold); }
 
-    .btn-share-icon {
-      flex-shrink: 0;
-      width: 42px;
+    .btn-blush {
+      width: 100%;
+      padding: 10px 13px;
       border-radius: 10px;
-      border: 1px solid var(--stroke);
-      background: var(--card);
+      border: 1px solid rgba(193,108,155,0.28);
+      background: rgba(193,108,155,0.05);
+      color: #c99ab8;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: border-color 0.15s;
-      padding: 0;
+      font-family: 'Georgia', serif;
+      transition: all 0.2s;
     }
-    .btn-share-icon img { width: 18px; height: 18px; object-fit: contain; border-radius: 3px; opacity: 0.65; transition: opacity 0.15s; }
-    .btn-share-icon:hover { border-color: var(--gold); }
-    .btn-share-icon:hover img { opacity: 1; }
+    .btn-blush:hover {
+      border-color: rgba(193,108,155,0.55);
+      background: rgba(193,108,155,0.1);
+      color: #e0b8d4;
+    }
 
     /* Preview panel */
     .preview-panel {
@@ -987,10 +990,9 @@
           style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1;">
           See Full Report
         </a>
-        <button class="btn-share-icon" onclick="shareCard()" title="Share sticker">
-          <img src="assets/insta_logo.jfif" alt="Share" onerror="this.style.display='none'" />
-        </button>
       </div>
+
+      <button class="btn-blush" onclick="shareCard()">Share Sticker</button>
 
       <button class="btn-ghost" onclick="resetToLanding()">
         Look up another stone
