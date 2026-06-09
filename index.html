@@ -1119,25 +1119,32 @@ function drawSimple1(ctx, W, H, v, T, transp) {
   const PAD = 14, LOGO_ZONE = 86;
   const statDisplay = getStatDisplay();
 
-  // Logo zone: origin label + thin rule + "VERIFIED BY" + logo
+  // Logo zone: origin → rule → VERIFIED / BY → big logo
   const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
   const originLabel = v.origin === 'Lab-Grown' ? 'LAB-GROWN' : 'NATURAL';
-  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 6px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(originLabel, LOGO_ZONE / 2, H / 2 - 18); ctx.restore();
+  const lz = LOGO_ZONE / 2; // horizontal center of zone
 
-  hline(ctx, 6, LOGO_ZONE - 6, H / 2 - 11, T.divider);
-
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 5.5px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('VERIFIED BY', LOGO_ZONE / 2, H / 2 - 2); ctx.restore();
+  ctx.fillText(originLabel, lz, H / 2 - 22); ctx.restore();
+
+  hline(ctx, 5, LOGO_ZONE - 5, H / 2 - 16, T.divider);
+
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '700 7px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('VERIFIED', lz, H / 2 - 7); ctx.restore();
+
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '400 6px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('BY', lz, H / 2 + 1); ctx.restore();
+
   if (logo) {
-    const lh = 15, ar = _logoAspect(logo);
-    let lw = lh * ar;
-    if (lw > LOGO_ZONE - 14) lw = LOGO_ZONE - 14;
-    const fh = lw / ar;
-    ctx.save(); ctx.globalAlpha = 0.9;
-    ctx.drawImage(logo, (LOGO_ZONE - lw) / 2, H / 2 + 3, lw, fh);
+    const maxLW = LOGO_ZONE - 8;
+    const ar = _logoAspect(logo);
+    const lw = Math.min(maxLW, 22 * ar); // target height ~22px
+    const lh = lw / ar;
+    ctx.save(); ctx.globalAlpha = 0.95;
+    ctx.drawImage(logo, (LOGO_ZONE - lw) / 2, H / 2 + 4, lw, lh);
     ctx.restore();
   }
 
@@ -1186,17 +1193,23 @@ function _drawVerifiedByLogo(ctx, W, H, divY, PAD, T) {
   const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
   const sectionH = H - divY;
   const centerY = divY + sectionH / 2;
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 5.5px sans-serif';
+
+  // "VERIFIED" bold, "BY" lighter below it
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '700 6.5px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('VERIFIED BY', W / 2, centerY - 5); ctx.restore();
+  ctx.fillText('VERIFIED', W / 2, centerY - 9); ctx.restore();
+
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '400 5.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('BY', W / 2, centerY - 2); ctx.restore();
+
   if (logo) {
-    const lh = 15, ar = _logoAspect(logo);
-    let lw = lh * ar;
-    const maxW = W - PAD * 2;
-    if (lw > maxW) lw = maxW;
-    const fh = lw / ar;
-    ctx.save(); ctx.globalAlpha = 0.88;
-    ctx.drawImage(logo, (W - lw) / 2, centerY - 1, lw, fh);
+    const ar = _logoAspect(logo);
+    const maxLW = W - PAD * 2;
+    const lw = Math.min(maxLW, 18 * ar); // target height ~18px
+    const lh = lw / ar;
+    ctx.save(); ctx.globalAlpha = 0.95;
+    ctx.drawImage(logo, (W - lw) / 2, centerY + 1, lw, lh);
     ctx.restore();
   }
 }
