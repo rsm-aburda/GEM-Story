@@ -860,16 +860,15 @@
         onkeydown="if(event.key==='Enter') heroLookup()"
         autocomplete="off"
         inputmode="numeric" />
-      <button class="hero-btn" id="heroBtn" onclick="quickDemo('1234')">
+      <button class="hero-btn" id="heroBtn" onclick="quickDemo('12121212')">
         Use Demo Report
       </button>
     </div>
 
     <div class="hero-hint">
-      Try a demo report:
-      <span onclick="quickDemo('1234')">1234</span>
+      Try a demo:
+      <span onclick="quickDemo('12121212')">12121212</span>
       <span onclick="quickDemo('5678')">5678</span>
-      <span onclick="quickDemo('1111')">1111 Lab</span>
     </div>
   </div>
 
@@ -986,7 +985,8 @@
 
       <div class="btn-row">
         <button class="btn-primary" id="copyBtn" onclick="copyToClipboard()">Copy Sticker</button>
-        <a class="btn-secondary" href="https://www.gia.edu/report-check-landing" target="_blank"
+        <a class="btn-secondary" id="seeReportBtn"
+          href="https://www.gia.edu/report-check-landing" target="_blank"
           style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1;">
           See Full Report
         </a>
@@ -1025,11 +1025,11 @@ let giaLogoBlack  = null;
 
 // ── Demo data ─────────────────────────────────────────────────────────────────
 const DEMO_REPORTS = {
+  '12121212':   { carat:'1.08', cut:'N/A',       color:'F',  clarity:'SI1',  shape:'pear',    origin:'Natural'   },
   '1234':       { carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  shape:'round',   origin:'Natural'   },
   '2141438167': { carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  shape:'round',   origin:'Natural'   },
   '5678':       { carat:'2.47', cut:'Excellent', color:'D',  clarity:'VVS2', shape:'oval',    origin:'Natural'   },
   '9999':       { carat:'3.18', cut:'Excellent', color:'E',  clarity:'FL',   shape:'round',   origin:'Natural'   },
-  '1111':       { carat:'0.91', cut:'Very Good', color:'G',  clarity:'VS1',  shape:'cushion', origin:'Lab-Grown' },
 };
 
 const SHAPE_NAMES = {
@@ -1118,6 +1118,8 @@ function revealApp(data) {
   document.getElementById('appCut').textContent     = data.cut;
   document.getElementById('appColor').textContent   = data.color;
   document.getElementById('appClarity').textContent = data.clarity;
+  document.getElementById('seeReportBtn').href =
+    'https://www.gia.edu/report-check?locale=en_US&reportno=' + encodeURIComponent(data.report);
 
   // Reset canvas shell to full width for Simple 1 default
   document.getElementById('canvasShell').style.maxWidth = '';
