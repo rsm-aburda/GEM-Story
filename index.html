@@ -290,12 +290,12 @@
     .c-card.pos-center::after { opacity: 0.5; }
 
     /* Adjacent cards */
-    .c-card.pos-left1  { transform: translateX(-170px) scale(0.82); opacity: 0.5; z-index: 2; }
-    .c-card.pos-right1 { transform: translateX(170px)  scale(0.82); opacity: 0.5; z-index: 2; }
+    .c-card.pos-left1  { transform: translateX(-170px) scale(0.82); opacity: 0.55; z-index: 2; box-shadow: 0 0 0 1px var(--stroke); }
+    .c-card.pos-right1 { transform: translateX(170px)  scale(0.82); opacity: 0.55; z-index: 2; box-shadow: 0 0 0 1px var(--stroke); }
 
     /* Far cards */
-    .c-card.pos-left2  { transform: translateX(-290px) scale(0.65); opacity: 0.2; z-index: 1; }
-    .c-card.pos-right2 { transform: translateX(290px)  scale(0.65); opacity: 0.2; z-index: 1; }
+    .c-card.pos-left2  { transform: translateX(-290px) scale(0.65); opacity: 0.35; z-index: 1; box-shadow: 0 0 0 1px var(--stroke); }
+    .c-card.pos-right2 { transform: translateX(290px)  scale(0.65); opacity: 0.35; z-index: 1; box-shadow: 0 0 0 1px var(--stroke); }
 
     /* Hidden */
     .c-card.pos-hidden { opacity: 0; pointer-events: none; z-index: 0; }
@@ -485,6 +485,9 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
     }
 
     .header-left { display: flex; align-items: center; gap: 10px; }
@@ -759,6 +762,24 @@
       text-transform: uppercase;
       color: var(--gold);
       opacity: 0.8;
+    }
+
+    /* ── MOBILE CAROUSEL ─────────────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      #landing { padding-top: 64px; }
+
+      .carousel-wrap {
+        height: 300px;
+        max-width: 100%;
+      }
+
+      .c-card.pos-center {
+        width: min(72vw, 220px);
+        height: 280px;
+      }
+
+      /* Use swipe on mobile — arrows not needed */
+      .c-arrow { display: none; }
     }
 
   </style>
@@ -1422,21 +1443,30 @@ async function shareCard() {
 
 // ── Carousel ──────────────────────────────────────────────────────────────────
 (function() {
-  const cards = Array.from(document.querySelectorAll('.c-card'));
-  const dots  = Array.from(document.querySelectorAll('.c-dot'));
-  const total = cards.length;
-  let current = 0, timer;
+  const cards  = Array.from(document.querySelectorAll('.c-card'));
+  const dots   = Array.from(document.querySelectorAll('.c-dot'));
+  const track  = document.getElementById('cTrack');
+  const total  = cards.length;
+  let current  = 0, timer;
+
+  function isMobile() { return window.innerWidth <= 768; }
 
   function render() {
+    const mobile = isMobile();
     cards.forEach((card, i) => {
       card.className = 'c-card';
       const offset = ((i - current) % total + total) % total;
-      if      (offset === 0)          card.classList.add('pos-center');
-      else if (offset === 1)          card.classList.add('pos-right1');
-      else if (offset === 2)          card.classList.add('pos-right2');
-      else if (offset === total - 1)  card.classList.add('pos-left1');
-      else if (offset === total - 2)  card.classList.add('pos-left2');
-      else                            card.classList.add('pos-hidden');
+      if (mobile) {
+        // On mobile: only the active card is visible, no fan
+        card.classList.add(offset === 0 ? 'pos-center' : 'pos-hidden');
+      } else {
+        if      (offset === 0)          card.classList.add('pos-center');
+        else if (offset === 1)          card.classList.add('pos-right1');
+        else if (offset === 2)          card.classList.add('pos-right2');
+        else if (offset === total - 1)  card.classList.add('pos-left1');
+        else if (offset === total - 2)  card.classList.add('pos-left2');
+        else                            card.classList.add('pos-hidden');
+      }
     });
     dots.forEach((d, i) => d.classList.toggle('active', i === current));
   }
@@ -1454,9 +1484,21 @@ async function shareCard() {
     timer = setInterval(() => carouselMove(1), 4500);
   }
 
+  // Desktop click to jump
   cards.forEach((card, i) => {
     card.addEventListener('click', () => { if (i !== current) carouselGo(i); });
   });
+
+  // Mobile swipe
+  let touchX = 0;
+  track.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+  track.addEventListener('touchend',   e => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 40) carouselMove(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // Re-evaluate layout when viewport resizes (e.g. rotation)
+  window.addEventListener('resize', render);
 
   render();
   resetTimer();
