@@ -760,6 +760,14 @@
       color: var(--gold);
       opacity: 0.8;
     }
+
+    @keyframes stickerPop {
+      0%   { opacity: 0.45; transform: scale(0.991); }
+      100% { opacity: 1;    transform: scale(1); }
+    }
+    .sticker-pop {
+      animation: stickerPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body>
@@ -769,9 +777,10 @@
 
 
   <div class="landing-logo anim-1">
-    <img src="assets/Group 160.svg" height="28" alt="GEM Story"
-      onerror="this.style.display='none'" />
-    <div class="landing-logo-text">GEM Story</div>
+    <img src="assets/GIA logo horizontal white.svg" height="16" alt="GIA"
+      onerror="this.style.display='none'"
+      style="opacity:0.7;" />
+    <div class="landing-logo-text" style="color:var(--ivory);">GEM Story</div>
   </div>
 
   <!-- Carousel -->
@@ -884,11 +893,11 @@
         <label>Show Stats</label>
         <div class="radio-row">
           <label class="radio-opt">
-            <input type="radio" name="statDisplay" value="4cs" checked onchange="draw()" />
+            <input type="radio" name="statDisplay" value="4cs" checked onchange="drawWithFlash()" />
             All 4Cs
           </label>
           <label class="radio-opt">
-            <input type="radio" name="statDisplay" value="carat" onchange="draw()" />
+            <input type="radio" name="statDisplay" value="carat" onchange="drawWithFlash()" />
             Carat Only
           </label>
         </div>
@@ -1099,6 +1108,18 @@ function resetToLanding() {
 // ── Controls ──────────────────────────────────────────────────────────────────
 const CANVAS_SCALE = 2; // render at 2x for crispness
 
+function flashCanvas() {
+  const shell = document.getElementById('canvasShell');
+  shell.classList.remove('sticker-pop');
+  void shell.offsetWidth; // force reflow so animation restarts
+  shell.classList.add('sticker-pop');
+}
+
+function drawWithFlash() {
+  draw();
+  flashCanvas();
+}
+
 function setFormat(name, btn) {
   currentFormat = name;
   const canvas = document.getElementById('sticker');
@@ -1114,6 +1135,7 @@ function setFormat(name, btn) {
   document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   draw();
+  flashCanvas();
 }
 
 function setTheme(name, btn) {
@@ -1121,6 +1143,7 @@ function setTheme(name, btn) {
   document.querySelectorAll('.thm-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   draw();
+  flashCanvas();
 }
 
 function onTransparentToggle() {
