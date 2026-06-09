@@ -714,7 +714,7 @@
     }
     .canvas-shell.solid-bg { background-image: none; background-color: #111; }
 
-    canvas { display: block; max-width: 100%; height: auto; }
+    canvas { display: block; width: 100%; height: auto; }
 
     .preview-hint { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #222; }
   </style>
@@ -1000,6 +1000,9 @@ function revealApp(data) {
   document.getElementById('appClarity').textContent = data.clarity;
   document.getElementById('reportRef').textContent  = 'Report #' + data.report + '  ×';
 
+  // Reset canvas shell to full width for Simple 1 default
+  document.getElementById('canvasShell').style.maxWidth = '';
+
   // Animate out landing, in app
   document.getElementById('landing').classList.add('exit');
   const app = document.getElementById('app');
@@ -1031,8 +1034,9 @@ function resetToLanding() {
 function setFormat(name, btn) {
   currentFormat = name;
   const canvas = document.getElementById('sticker');
-  if (name === 'simple')  { canvas.width = 460; canvas.height = 84; }
-  if (name === 'simple2') { canvas.width = 200; canvas.height = 140; }
+  const shell  = document.getElementById('canvasShell');
+  if (name === 'simple')  { canvas.width = 460; canvas.height = 84;  shell.style.maxWidth = ''; }
+  if (name === 'simple2') { canvas.width = 200; canvas.height = 140; shell.style.maxWidth = '280px'; }
   document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   draw();
@@ -1099,21 +1103,28 @@ function _logoAspect(logo) {
 // ── Simple 1 layout ───────────────────────────────────────────────────────────
 function drawSimple1(ctx, W, H, v, T, transp) {
   drawBg(ctx, W, H, T, transp, 12);
-  const PAD = 14, LOGO_ZONE = 76;
+  const PAD = 14, LOGO_ZONE = 86;
   const statDisplay = getStatDisplay();
 
-  // "VERIFIED BY" label + logo
+  // Logo zone: origin label + thin rule + "VERIFIED BY" + logo
   const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 5.5px sans-serif';
+  const originLabel = v.origin === 'Lab-Grown' ? 'LAB-GROWN' : 'NATURAL';
+  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 6px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('VERIFIED BY', LOGO_ZONE / 2, H / 2 - 6); ctx.restore();
+  ctx.fillText(originLabel, LOGO_ZONE / 2, H / 2 - 18); ctx.restore();
+
+  hline(ctx, 6, LOGO_ZONE - 6, H / 2 - 11, T.divider);
+
+  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('VERIFIED BY', LOGO_ZONE / 2, H / 2 - 2); ctx.restore();
   if (logo) {
-    const lh = 13, ar = _logoAspect(logo);
+    const lh = 15, ar = _logoAspect(logo);
     let lw = lh * ar;
-    if (lw > LOGO_ZONE - 10) lw = LOGO_ZONE - 10;
+    if (lw > LOGO_ZONE - 14) lw = LOGO_ZONE - 14;
     const fh = lw / ar;
-    ctx.save(); ctx.globalAlpha = 0.88;
-    ctx.drawImage(logo, (LOGO_ZONE - lw) / 2, H / 2 - 1, lw, fh);
+    ctx.save(); ctx.globalAlpha = 0.9;
+    ctx.drawImage(logo, (LOGO_ZONE - lw) / 2, H / 2 + 3, lw, fh);
     ctx.restore();
   }
 
