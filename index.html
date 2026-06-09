@@ -37,9 +37,9 @@
       align-items: center;
       justify-content: center;
       background:
-        radial-gradient(ellipse at 50% 60%, rgba(212,175,106,0.07) 0%, transparent 65%),
+        radial-gradient(ellipse at 50% 60%, rgba(201,162,75,0.08) 0%, transparent 65%),
         radial-gradient(ellipse at 20% 20%, rgba(180,120,60,0.05) 0%, transparent 50%),
-        linear-gradient(160deg, #0f0c08 0%, #0a0a0a 40%, #080a0f 100%);
+        var(--bg);
       transition: opacity 0.55s ease, transform 0.55s ease;
     }
 
@@ -72,9 +72,9 @@
       inset: 0;
       z-index: 1;
       background:
-        radial-gradient(ellipse at 50% 60%, rgba(212,175,106,0.07) 0%, transparent 65%),
+        radial-gradient(ellipse at 50% 60%, rgba(201,162,75,0.07) 0%, transparent 65%),
         radial-gradient(ellipse at 20% 20%, rgba(180,120,60,0.04) 0%, transparent 50%),
-        linear-gradient(160deg, rgba(15,12,8,0.92) 0%, rgba(10,10,10,0.88) 40%, rgba(8,10,15,0.92) 100%);
+        linear-gradient(160deg, rgba(23,19,13,0.93) 0%, rgba(23,19,13,0.88) 40%, rgba(23,19,13,0.93) 100%);
     }
 
     /* Background sticker canvases */
@@ -105,7 +105,7 @@
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 3px;
-      color: #d4af6a;
+      color: var(--gold);
       text-transform: uppercase;
     }
 
@@ -127,7 +127,7 @@
       font-size: 11px;
       letter-spacing: 4px;
       text-transform: uppercase;
-      color: #d4af6a;
+      color: var(--gold);
       opacity: 0.8;
     }
 
@@ -135,13 +135,13 @@
       font-size: clamp(32px, 8vw, 52px);
       font-weight: 700;
       letter-spacing: 2px;
-      color: #f0ece0;
+      color: var(--ivory);
       line-height: 1.1;
     }
 
     .hero-sub {
       font-size: 13px;
-      color: #888;
+      color: var(--body);
       letter-spacing: 0.5px;
       line-height: 1.6;
     }
@@ -488,8 +488,8 @@
     }
 
     .header-left { display: flex; align-items: center; gap: 10px; }
-    .logo-text { font-size: 16px; font-weight: 700; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; }
-    .logo-sub  { font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+    .logo-text { font-size: 16px; font-weight: 700; letter-spacing: 3px; color: var(--ivory); text-transform: uppercase; }
+    .logo-sub  { font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
 
     .verified-badge {
       display: flex;
@@ -830,11 +830,14 @@
 
   <header>
     <div class="header-left">
-      <img src="assets/Group 160.svg" height="32" alt="GEM Story"
-        onerror="this.style.display='none'" />
       <div>
         <div class="logo-text">GEM Story</div>
-        <div class="logo-sub">by GIA</div>
+        <div class="logo-sub">
+          by
+          <img src="assets/Group 160.svg" height="13" alt="GIA"
+            onerror="this.style.display='none'"
+            style="opacity:0.75;filter:brightness(0) invert(1);" />
+        </div>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -842,9 +845,6 @@
         <div class="verified-dot"></div>
         GIA Verified
       </div>
-      <a class="report-ref" id="reportRef" onclick="resetToLanding()">
-        Change report
-      </a>
     </div>
   </header>
 
@@ -1066,7 +1066,6 @@ function revealApp(data) {
   document.getElementById('appCut').textContent     = data.cut;
   document.getElementById('appColor').textContent   = data.color;
   document.getElementById('appClarity').textContent = data.clarity;
-  document.getElementById('reportRef').textContent  = 'Report #' + data.report + '  ×';
 
   // Reset canvas shell to full width for Simple 1 default
   document.getElementById('canvasShell').style.maxWidth = '';
