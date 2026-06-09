@@ -694,7 +694,7 @@
       align-items: center;
       gap: 14px;
       width: 100%;
-      max-width: 520px;
+      max-width: 640px;
     }
 
     .canvas-shell {
@@ -726,7 +726,7 @@
 
 
   <div class="landing-logo anim-1">
-    <img src="assets/GIA logo horizontal white.svg" height="18" alt="GIA"
+    <img src="assets/Group 160.svg" height="28" alt="GEM Story"
       onerror="this.style.display='none'" />
     <div class="landing-logo-text">GEM Story</div>
   </div>
@@ -787,7 +787,7 @@
 
   <header>
     <div class="header-left">
-      <img src="assets/GIA logo horizontal white.svg" height="20" alt="GIA"
+      <img src="assets/Group 160.svg" height="32" alt="GEM Story"
         onerror="this.style.display='none'" />
       <div>
         <div class="logo-text">GEM Story</div>
@@ -899,13 +899,18 @@
         </a>
       </div>
 
+      <button class="btn-secondary" onclick="resetToLanding()"
+        style="width:100%; margin-top:-4px; font-size:9px; letter-spacing:1.5px;">
+        Look Up Another Stone
+      </button>
+
     </div>
 
     <!-- Preview panel -->
     <div class="preview-panel">
       <div class="preview-wrap">
         <div class="canvas-shell solid-bg" id="canvasShell">
-          <canvas id="sticker" width="460" height="84"></canvas>
+          <canvas id="sticker" width="920" height="168"></canvas>
         </div>
         <div class="preview-hint">Live preview</div>
       </div>
@@ -1017,9 +1022,8 @@ function revealApp(data) {
 
 function resetToLanding() {
   currentData = null;
-  document.getElementById('personalNote').value = '';
   document.getElementById('heroInput').value = '';
-  document.getElementById('heroBtn').textContent = 'Generate My GEM Story';
+  document.getElementById('heroBtn').textContent = 'Use Demo Report';
   document.getElementById('heroBtn').style.opacity = '1';
 
   const landing = document.getElementById('landing');
@@ -1031,12 +1035,20 @@ function resetToLanding() {
 }
 
 // ── Controls ──────────────────────────────────────────────────────────────────
+const CANVAS_SCALE = 2; // render at 2x for crispness
+
 function setFormat(name, btn) {
   currentFormat = name;
   const canvas = document.getElementById('sticker');
   const shell  = document.getElementById('canvasShell');
-  if (name === 'simple')  { canvas.width = 460; canvas.height = 84;  shell.style.maxWidth = ''; }
-  if (name === 'simple2') { canvas.width = 200; canvas.height = 140; shell.style.maxWidth = '280px'; }
+  if (name === 'simple')  {
+    canvas.width = 460 * CANVAS_SCALE; canvas.height = 84 * CANVAS_SCALE;
+    shell.style.maxWidth = '';
+  }
+  if (name === 'simple2') {
+    canvas.width = 200 * CANVAS_SCALE; canvas.height = 140 * CANVAS_SCALE;
+    shell.style.maxWidth = '360px';
+  }
   document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   draw();
@@ -1276,9 +1288,14 @@ function draw(target) {
   const transp = target ? true : isTransparent;
   ctx.clearRect(0, 0, W, H);
   if (!currentData) return;
+  // Scale context so drawing code works in logical pixels regardless of CANVAS_SCALE
+  ctx.save();
+  ctx.scale(CANVAS_SCALE, CANVAS_SCALE);
+  const logW = W / CANVAS_SCALE, logH = H / CANVAS_SCALE;
   const v = { ...currentData };
-  if (currentFormat === 'simple2') drawSimple2(ctx, W, H, v, T, transp);
-  else drawSimple1(ctx, W, H, v, T, transp);
+  if (currentFormat === 'simple2') drawSimple2(ctx, logW, logH, v, T, transp);
+  else drawSimple1(ctx, logW, logH, v, T, transp);
+  ctx.restore();
 }
 
 // ── Export ────────────────────────────────────────────────────────────────────
