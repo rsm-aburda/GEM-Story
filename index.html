@@ -1368,6 +1368,15 @@ function drawBgStickers() {
 // ── Main draw ─────────────────────────────────────────────────────────────────
 function draw(target) {
   const canvas = target || document.getElementById('sticker');
+
+  // Dynamically size Simple 1 based on stat mode: compact for carat-only
+  if (!target && currentFormat === 'simple') {
+    const w = getStatDisplay() === 'carat' ? 260 : 460;
+    canvas.width  = w * CANVAS_SCALE;
+    canvas.height = 84 * CANVAS_SCALE;
+    document.getElementById('canvasShell').style.maxWidth = '';
+  }
+
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
   const T = THEMES[currentTheme];
