@@ -538,7 +538,7 @@
     .section-label { font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase; color: #d4af6a; }
 
     .field { display: flex; flex-direction: column; gap: 5px; }
-    label  { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #888; }
+    label  { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #aaa; }
 
     input, select {
       background: #111;
@@ -595,9 +595,9 @@
       flex: 1;
       padding: 9px 4px;
       border-radius: 8px;
-      border: 1px solid #222;
+      border: 1px solid #333;
       background: #111;
-      color: #444;
+      color: #999;
       font-size: 9px;
       letter-spacing: 1px;
       text-transform: uppercase;
@@ -605,11 +605,11 @@
       transition: all 0.15s;
       font-family: 'Georgia', serif;
     }
-    .theme-btn:hover { border-color: #444; color: #888; }
+    .theme-btn:hover { border-color: #555; color: #ccc; }
     .theme-btn.active { border-color: #d4af6a; color: #d4af6a; background: #1a1608; }
 
     .toggle-row { display: flex; align-items: center; justify-content: space-between; }
-    .toggle-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #999; }
+    .toggle-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #bbb; }
     .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0; }
     .toggle input { opacity: 0; width: 0; height: 0; }
     .toggle-track { position: absolute; inset: 0; background: #222; border-radius: 24px; transition: background 0.2s; }
@@ -623,9 +623,9 @@
       flex: 1;
       padding: 9px 4px;
       border-radius: 8px;
-      border: 1px solid #222;
+      border: 1px solid #333;
       background: #111;
-      color: #444;
+      color: #999;
       font-size: 9px;
       letter-spacing: 1px;
       text-transform: uppercase;
@@ -639,7 +639,7 @@
     }
     .radio-opt input[type=radio] { display: none; }
     .radio-opt:has(input:checked) { border-color: #d4af6a; color: #d4af6a; background: #1a1608; }
-    .radio-opt:hover { border-color: #444; color: #888; }
+    .radio-opt:hover { border-color: #555; color: #ccc; }
 
     .btn-primary {
       width: 100%;
@@ -664,9 +664,9 @@
       flex: 1;
       padding: 11px;
       border-radius: 10px;
-      border: 1px solid #222;
+      border: 1px solid #333;
       background: #111;
-      color: #444;
+      color: #aaa;
       font-size: 10px;
       letter-spacing: 1.5px;
       text-transform: uppercase;
@@ -676,6 +676,24 @@
     }
     .btn-secondary:hover { border-color: #d4af6a; color: #d4af6a; }
     .btn-secondary.active-state { border-color: #d4af6a; color: #d4af6a; }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #666;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: color 0.15s;
+      text-align: center;
+      margin-top: 2px;
+    }
+    .btn-ghost:hover { color: #d4af6a; }
 
     /* Preview panel */
     .preview-panel {
@@ -899,9 +917,8 @@
         </a>
       </div>
 
-      <button class="btn-secondary" onclick="resetToLanding()"
-        style="width:100%; margin-top:-4px; font-size:9px; letter-spacing:1.5px;">
-        Look Up Another Stone
+      <button class="btn-ghost" onclick="resetToLanding()">
+        Look up another stone
       </button>
 
     </div>
@@ -958,13 +975,33 @@ function tryLoad(src, cb) {
   img.src = src;
 }
 
-// Use PNGs for canvas drawing (SVGs rasterize blurry in canvas context)
-tryLoad('assets/GIA_White_logo-removebg-preview.png', img => {
-  giaLogoWhite = img;
+// Pre-rasterize SVG to an offscreen canvas so canvas drawImage is always crisp
+function loadSvgCrisp(src, cb) {
+  const img = new Image();
+  img.onload = () => {
+    const oversample = 6; // render at 6x then downscale = very sharp
+    const ar = (img.naturalWidth && img.naturalHeight)
+      ? img.naturalWidth / img.naturalHeight : 4.2;
+    const ph = 120; // physical pixel height of the offscreen canvas
+    const pw = Math.round(ph * ar);
+    const off = document.createElement('canvas');
+    off.width = pw; off.height = ph;
+    const octx = off.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(img, 0, 0, pw, ph);
+    cb(off);
+  };
+  img.onerror = () => cb(null);
+  img.src = src;
+}
+
+loadSvgCrisp('assets/GIA logo horizontal white.svg', canvas => {
+  giaLogoWhite = canvas;
   draw();
 });
-tryLoad('assets/gia-logo Black.png', img => {
-  giaLogoBlack = img;
+loadSvgCrisp('assets/GIA logo horizontal black.svg', canvas => {
+  giaLogoBlack = canvas;
   draw();
 });
 
@@ -1119,32 +1156,26 @@ function drawSimple1(ctx, W, H, v, T, transp) {
   const PAD = 14, LOGO_ZONE = 86;
   const statDisplay = getStatDisplay();
 
-  // Logo zone: origin → rule → VERIFIED / BY → big logo
+  // Logo zone: origin label → rule → logo centered
   const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
   const originLabel = v.origin === 'Lab-Grown' ? 'LAB-GROWN' : 'NATURAL';
-  const lz = LOGO_ZONE / 2; // horizontal center of zone
+  const lz = LOGO_ZONE / 2;
 
-  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 5.5px sans-serif';
+  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 6px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(originLabel, lz, H / 2 - 22); ctx.restore();
+  ctx.fillText(originLabel, lz, H / 2 - 16); ctx.restore();
 
-  hline(ctx, 5, LOGO_ZONE - 5, H / 2 - 16, T.divider);
-
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '700 7px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('VERIFIED', lz, H / 2 - 7); ctx.restore();
-
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '400 6px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('BY', lz, H / 2 + 1); ctx.restore();
+  hline(ctx, 5, LOGO_ZONE - 5, H / 2 - 9, T.divider);
 
   if (logo) {
-    const maxLW = LOGO_ZONE - 8;
     const ar = _logoAspect(logo);
-    const lw = Math.min(maxLW, 22 * ar); // target height ~22px
-    const lh = lw / ar;
-    ctx.save(); ctx.globalAlpha = 0.95;
-    ctx.drawImage(logo, (LOGO_ZONE - lw) / 2, H / 2 + 4, lw, lh);
+    const targetW = Math.min(LOGO_ZONE - 8, 18 * ar);
+    const drawH = targetW / ar;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.95;
+    ctx.drawImage(logo, (LOGO_ZONE - targetW) / 2, H / 2 - 5, targetW, drawH);
     ctx.restore();
   }
 
@@ -1194,22 +1225,15 @@ function _drawVerifiedByLogo(ctx, W, H, divY, PAD, T) {
   const sectionH = H - divY;
   const centerY = divY + sectionH / 2;
 
-  // "VERIFIED" bold, "BY" lighter below it
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '700 6.5px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('VERIFIED', W / 2, centerY - 9); ctx.restore();
-
-  ctx.save(); ctx.fillStyle = T.sub; ctx.font = '400 5.5px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('BY', W / 2, centerY - 2); ctx.restore();
-
   if (logo) {
     const ar = _logoAspect(logo);
-    const maxLW = W - PAD * 2;
-    const lw = Math.min(maxLW, 18 * ar); // target height ~18px
-    const lh = lw / ar;
-    ctx.save(); ctx.globalAlpha = 0.95;
-    ctx.drawImage(logo, (W - lw) / 2, centerY + 1, lw, lh);
+    const targetW = Math.min(W - PAD * 2, 18 * ar);
+    const drawH = targetW / ar;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.95;
+    ctx.drawImage(logo, (W - targetW) / 2, centerY - drawH / 2, targetW, drawH);
     ctx.restore();
   }
 }
