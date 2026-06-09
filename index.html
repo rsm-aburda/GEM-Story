@@ -712,6 +712,35 @@
     }
     .btn-ghost:hover { color: var(--gold); }
 
+    .btn-instagram {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(193,108,155,0.28);
+      background: rgba(193,108,155,0.05);
+      color: #c99ab8;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-instagram img { width: 15px; height: 15px; object-fit: contain; border-radius: 3px; opacity: 0.8; }
+    .btn-instagram:hover {
+      border-color: rgba(193,108,155,0.55);
+      background: rgba(193,108,155,0.1);
+      color: #e0b8d4;
+    }
+    .btn-instagram.active-state {
+      border-color: rgba(193,108,155,0.6);
+      color: #e0b8d4;
+    }
+
     /* Preview panel */
     .preview-panel {
       flex: 1;
@@ -971,6 +1000,11 @@
           See Full Report
         </a>
       </div>
+
+      <button class="btn-instagram" id="instaBtn" onclick="shareToInstagramStory()">
+        <img src="assets/insta_logo.jfif" alt="" onerror="this.style.display='none'" />
+        Add to Instagram Story
+      </button>
 
       <button class="btn-ghost" onclick="resetToLanding()">
         Look up another stone
@@ -1440,6 +1474,48 @@ async function copyToClipboard() {
       } catch(e) {}
     }
     window.open(URL.createObjectURL(blob), '_blank');
+  });
+}
+
+async function shareToInstagramStory() {
+  if (!currentData) return;
+  const btn = document.getElementById('instaBtn');
+  const origHTML = btn.innerHTML;
+
+  getExportCanvas().toBlob(async blob => {
+    const file = new File([blob], 'gemstory.png', { type: 'image/png' });
+
+    // Best path on mobile: Web Share API opens native share sheet
+    // User taps Instagram and it goes straight into Stories with image ready
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        // Fall through to deep-link fallback
+      }
+    }
+
+    // Fallback: copy to clipboard, then deep-link into Instagram
+    let copied = false;
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        copied = true;
+      } catch (e) {}
+    }
+
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      window.location.href = 'instagram://story-camera';
+    } else if (/Android/i.test(ua)) {
+      window.location.href = 'intent://instagram.com/#Intent;package=com.instagram.android;scheme=https;end';
+    }
+
+    btn.textContent = copied ? 'Sticker copied — paste in story!' : 'Opening Instagram...';
+    btn.classList.add('active-state');
+    setTimeout(() => { btn.innerHTML = origHTML; btn.classList.remove('active-state'); }, 3000);
   });
 }
 
