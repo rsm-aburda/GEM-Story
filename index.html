@@ -808,6 +808,21 @@
       opacity: 0.8;
     }
 
+    /* ── MOBILE APP LAYOUT ───────────────────────────────────────────────────── */
+    @media (max-width: 767px) {
+      /* Sticker preview moves to top — stone card is redundant on mobile */
+      .stone-section { display: none; }
+
+      .preview-panel {
+        order: -1;
+        padding: 20px 16px 12px;
+        min-height: auto;
+        background: var(--bg);
+      }
+
+      .preview-wrap { gap: 10px; }
+    }
+
     /* ── MOBILE CAROUSEL ─────────────────────────────────────────────────────── */
     @media (max-width: 768px) {
       /* Push content below landing logo */
@@ -921,31 +936,32 @@
     <!-- Form panel -->
     <div class="form-panel">
 
-      <!-- Stone summary -->
-      <div class="section-label">Your Stone</div>
-      <div class="stone-card">
-        <div class="stone-top">
-          <div class="stone-origin" id="appOrigin">Natural Diamond</div>
-          <div class="stone-shape"  id="appShape">Round Brilliant</div>
+      <!-- Stone summary — hidden on mobile, sticker preview takes its place -->
+      <div class="stone-section">
+        <div class="section-label">Your Stone</div>
+        <div class="stone-card">
+          <div class="stone-top">
+            <div class="stone-origin" id="appOrigin">Natural Diamond</div>
+            <div class="stone-shape"  id="appShape">Round Brilliant</div>
+          </div>
+          <div class="stone-carat" id="appCarat">1.01 ct</div>
+          <div class="stone-stats">
+            <div>
+              <div class="stone-stat-val" id="appCut">Excellent</div>
+              <div class="stone-stat-lbl">Cut</div>
+            </div>
+            <div>
+              <div class="stone-stat-val" id="appColor">F</div>
+              <div class="stone-stat-lbl">Color</div>
+            </div>
+            <div>
+              <div class="stone-stat-val" id="appClarity">SI1</div>
+              <div class="stone-stat-lbl">Clarity</div>
+            </div>
+          </div>
         </div>
-        <div class="stone-carat" id="appCarat">1.01 ct</div>
-        <div class="stone-stats">
-          <div>
-            <div class="stone-stat-val" id="appCut">Excellent</div>
-            <div class="stone-stat-lbl">Cut</div>
-          </div>
-          <div>
-            <div class="stone-stat-val" id="appColor">F</div>
-            <div class="stone-stat-lbl">Color</div>
-          </div>
-          <div>
-            <div class="stone-stat-val" id="appClarity">SI1</div>
-            <div class="stone-stat-lbl">Clarity</div>
-          </div>
-        </div>
+        <hr class="divider" />
       </div>
-
-      <hr class="divider" />
       <div class="section-label">Personalize</div>
 
       <div class="field">
