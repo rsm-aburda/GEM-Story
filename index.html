@@ -1058,6 +1058,7 @@
 </div>
 
 <script src="assets/qrcode.js"></script>
+<script src="assets/motion.js"></script>
 <script>
 // ── State ─────────────────────────────────────────────────────────────────────
 let currentTheme  = 'dark';
@@ -1179,6 +1180,14 @@ function revealApp(data) {
   }, 600);
 
   draw();
+
+  if (window.Motion) {
+    const shell = document.getElementById('canvasShell');
+    Motion.animate(shell,
+      { opacity: [0, 1], scale: [0.9, 1] },
+      { duration: 0.6, delay: 0.3, easing: Motion.spring ? Motion.spring({ stiffness: 220, damping: 20 }) : 'ease-out' }
+    );
+  }
 }
 
 function resetToLanding() {
@@ -1197,8 +1206,8 @@ function resetToLanding() {
 
 // ── Controls ──────────────────────────────────────────────────────────────────
 const CANVAS_SCALE = 2; // render at 2x for crispness
-const QR_ZONE_W = 70;   // extra width reserved on Simple 1 when the QR toggle is on
-const QR_BAND_H = 46;   // extra height reserved on Simple 2 when the QR toggle is on
+const QR_ZONE_W  = 70;  // extra width reserved on Simple 1 when the QR toggle is on
+const QR_ZONE_W2 = 138; // extra width reserved on Simple 2 when the QR toggle is on (big side column)
 
 
 function setFormat(name, btn) {
@@ -1395,43 +1404,50 @@ function drawSimple2(ctx, W, H, v, T, transp) {
   const PAD = 12;
   const statDisplay = getStatDisplay();
   const qrOn = showQR && v.report;
-  const cardH = qrOn ? H - QR_BAND_H : H; // keep the existing layout math scoped to the card, QR gets its own band below
+
+  // When the QR is on, the existing stacked layout keeps its original width (cardW)
+  // and a large QR column fills the extra width added to the right of it.
+  const qrSize = qrOn ? H - PAD * 2 : 0;
+  const qrChip = 8;
+  const qrZoneW = qrOn ? qrSize + qrChip : 0;
+  const qrGap = qrOn ? 14 : 0;
+  const cardW = qrOn ? W - qrZoneW - qrGap : W;
 
   // Origin header
   ctx.save(); ctx.fillStyle = T.accent; ctx.font = '500 7px sans-serif';
   ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-  ctx.fillText(v.origin.toUpperCase() + ' DIAMOND', W/2, PAD + 9); ctx.restore();
-  hline(ctx, PAD, W-PAD, PAD + 14, T.divider);
+  ctx.fillText(v.origin.toUpperCase() + ' DIAMOND', cardW/2, PAD + 9); ctx.restore();
+  hline(ctx, PAD, cardW-PAD, PAD + 14, T.divider);
 
   if (statDisplay === 'carat') {
     // Big carat centered with more breathing room
     const cy = PAD + 52;
     const caratFS = (v.carat + ' ct').length > 7 ? 24 : 30;
     ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
-    ctx.textAlign = 'center'; ctx.fillText(v.carat + ' ct', W/2, cy); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillText(v.carat + ' ct', cardW/2, cy); ctx.restore();
     ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
     ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-    ctx.fillText('CARAT WEIGHT', W/2, cy + 13); ctx.restore();
+    ctx.fillText('CARAT WEIGHT', cardW/2, cy + 13); ctx.restore();
     const divLogo = cy + 23;
-    hline(ctx, PAD, W-PAD, divLogo, T.divider);
-    _drawVerifiedByLogo(ctx, W, cardH, divLogo, PAD, T);
+    hline(ctx, PAD, cardW-PAD, divLogo, T.divider);
+    _drawVerifiedByLogo(ctx, cardW, H, divLogo, PAD, T);
   } else {
     const caratFS = (v.carat + ' ct').length > 7 ? 18 : 24;
     const cy = PAD + 34;
     ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
-    ctx.textAlign = 'center'; ctx.fillText(v.carat + ' ct', W/2, cy); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillText(v.carat + ' ct', cardW/2, cy); ctx.restore();
     ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
     ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-    ctx.fillText('CARAT WEIGHT', W/2, cy + 11); ctx.restore();
+    ctx.fillText('CARAT WEIGHT', cardW/2, cy + 11); ctx.restore();
     const div2 = cy + 18;
-    hline(ctx, PAD, W-PAD, div2, T.divider);
+    hline(ctx, PAD, cardW-PAD, div2, T.divider);
 
     const stats = [
       { label:'CUT', value: v.cut },
       { label:'COLOR', value: v.color },
       { label:'CLARITY', value: v.clarity },
     ];
-    const cw = (W - PAD*2) / 3;
+    const cw = (cardW - PAD*2) / 3;
     const svy = div2 + 15, sly = div2 + 26;
     stats.forEach((s, i) => {
       const x = PAD + cw * i + cw / 2;
@@ -1444,21 +1460,16 @@ function drawSimple2(ctx, W, H, v, T, transp) {
       ctx.fillText(s.label, x, sly); ctx.restore();
     });
     const div3 = sly + 9;
-    hline(ctx, PAD, W-PAD, div3, T.divider);
-    _drawVerifiedByLogo(ctx, W, cardH, div3, PAD, T);
+    hline(ctx, PAD, cardW-PAD, div3, T.divider);
+    _drawVerifiedByLogo(ctx, cardW, H, div3, PAD, T);
   }
 
   if (qrOn) {
-    hline(ctx, PAD, W-PAD, cardH, T.divider);
-    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 5.5px sans-serif';
-    ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
-    ctx.fillText('SCAN TO VERIFY', W / 2, cardH + 9); ctx.restore();
-
-    const qrChip = 6, qrInner = 26, qrZone = qrInner + qrChip;
-    const qx = (W - qrZone) / 2, qy = cardH + 13;
+    const zx = cardW + qrGap, zy = PAD;
+    vline(ctx, cardW + qrGap / 2, PAD, H - PAD, T.divider);
     ctx.save(); ctx.fillStyle = '#ffffff';
-    rrect(ctx, qx, qy, qrZone, qrZone, 3); ctx.fill(); ctx.restore();
-    drawQRCode(ctx, qx + qrChip / 2, qy + qrChip / 2, qrInner, reportCheckUrl(v.report), '#0d0d0d', null);
+    rrect(ctx, zx, zy, qrZoneW, qrZoneW, 5); ctx.fill(); ctx.restore();
+    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, qrSize, reportCheckUrl(v.report), '#0d0d0d', null);
   }
 
   if (!transp) {
@@ -1487,15 +1498,22 @@ function drawBgStickers() {
 // ── Main draw ─────────────────────────────────────────────────────────────────
 function draw(target) {
   const canvas = target || document.getElementById('sticker');
+  const isLive = !target;
+  let shell, prevW, prevH;
+  if (isLive) {
+    shell = document.getElementById('canvasShell');
+    prevW = shell.offsetWidth;
+    prevH = shell.offsetHeight;
+  }
 
   // Dynamically size the canvas based on format, stat mode, and whether the QR band is shown
-  if (!target) {
-    const shell = document.getElementById('canvasShell');
+  if (isLive) {
     const qrOn = showQR && currentData && currentData.report;
     if (currentFormat === 'simple2') {
-      canvas.width  = 200 * CANVAS_SCALE;
-      canvas.height = (140 + (qrOn ? QR_BAND_H : 0)) * CANVAS_SCALE;
-      shell.style.maxWidth = '360px';
+      const logicalW = 200 + (qrOn ? QR_ZONE_W2 : 0);
+      canvas.width  = logicalW * CANVAS_SCALE;
+      canvas.height = 140 * CANVAS_SCALE;
+      shell.style.maxWidth = Math.round(logicalW * 1.8) + 'px';
     } else {
       const baseW = getStatDisplay() === 'carat' ? 260 : 460;
       canvas.width  = (baseW + (qrOn ? QR_ZONE_W : 0)) * CANVAS_SCALE;
@@ -1518,6 +1536,23 @@ function draw(target) {
   if (currentFormat === 'simple2') drawSimple2(ctx, logW, logH, v, T, transp);
   else drawSimple1(ctx, logW, logH, v, T, transp);
   ctx.restore();
+
+  if (isLive && window.Motion) animateShellResize(shell, prevW, prevH);
+}
+
+// Smoothly grows/shrinks the preview shell (FLIP-style) whenever a control change
+// resizes the sticker, instead of the canvas snapping to its new aspect ratio.
+function animateShellResize(shell, prevW, prevH) {
+  const newW = shell.offsetWidth, newH = shell.offsetHeight;
+  if (prevW <= 0 || (Math.abs(newW - prevW) < 1 && Math.abs(newH - prevH) < 1)) return;
+  const ease = Motion.spring ? Motion.spring({ stiffness: 260, damping: 26 }) : 'ease-out';
+  shell.style.width = prevW + 'px';
+  shell.style.height = prevH + 'px';
+  Motion.animate(shell,
+    { width: [prevW + 'px', newW + 'px'], height: [prevH + 'px', newH + 'px'] },
+    { duration: 0.5, easing: ease }
+  ).finished.then(() => { shell.style.width = ''; shell.style.height = ''; }).catch(() => {});
+  Motion.animate('#sticker', { opacity: [0.4, 1] }, { duration: 0.3, easing: 'ease-out' });
 }
 
 // ── Export ────────────────────────────────────────────────────────────────────
