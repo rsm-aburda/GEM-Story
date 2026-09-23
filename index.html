@@ -1295,12 +1295,65 @@ loadSvgCrisp('assets/GIA logo horizontal black.svg', canvas => {
 
 // Partner logos are optional — each falls back to a typeset wordmark if the
 // approved artwork has not been added to assets/retailers/ yet.
+// Partner artwork often arrives centred on a square canvas. Cropping to the
+// mark's alpha bounds means it renders at the same visual weight as the GIA
+// logo regardless of how the file was exported.
+function trimTransparent(c) {
+  try {
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] > 8) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < x0 || y1 < y0) return c;                       // fully transparent
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (w === c.width && h === c.height) return c;          // already trimmed
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    out.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
+    return out;
+  } catch (e) {
+    return c; // canvas tainted (opened over file://) — use the art as supplied
+  }
+}
+
+function loadPartnerLogo(src, cb) {
+  const img = new Image();
+  img.onload = () => {
+    const MAX = 512;
+    const w0 = img.naturalWidth || MAX, h0 = img.naturalHeight || MAX;
+    const scale = MAX / Math.max(w0, h0);
+    const pw = Math.max(1, Math.round(w0 * scale));
+    const ph = Math.max(1, Math.round(h0 * scale));
+    const off = document.createElement('canvas');
+    off.width = pw; off.height = ph;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(img, 0, 0, pw, ph);
+    cb(trimTransparent(off));
+  };
+  img.onerror = () => cb(null);
+  img.src = src;
+}
+
+// The picker and header show the trimmed art too, so they match the sticker.
+function canvasURL(c, fallback) {
+  try { return c.toDataURL('image/png'); } catch (e) { return fallback; }
+}
+
 function loadFirst(srcs, cb) {
   const list = Array.isArray(srcs) ? srcs.slice() : [srcs];
   (function next() {
     if (!list.length) return cb(null, null);
     const src = list.shift();
-    loadSvgCrisp(src, c => c ? cb(c, src) : next());
+    loadPartnerLogo(src, c => c ? cb(c, src) : next());
   })();
 }
 
@@ -1308,7 +1361,7 @@ Object.values(RETAILERS).forEach(r => {
   if (r.id === 'none') return;
   loadFirst(partnerFiles(r.id), (c, src) => {
     if (!c) return;
-    retailerLogos[r.id] = c; retailerLogoSrc[r.id] = src;
+    retailerLogos[r.id] = c; retailerLogoSrc[r.id] = canvasURL(c, src);
     renderPartnerTiles(); updatePartnerLockup(); draw();
   });
   loadFirst(partnerFiles(r.id, 'dark'), c => {
@@ -1478,8 +1531,9 @@ const CANVAS_SCALE = 2; // render at 2x for crispness
 const QR_ZONE_W  = 70;  // extra width reserved on Simple 1 when the QR toggle is on
 const QR_ZONE_W2 = 138; // extra width reserved on Simple 2 when the QR toggle is on (big side column)
 const QR_SQ2     = 116; // QR module size inside the Simple 2 side column
-const RETAIL_ZONE_W = 88; // co-brand column added to the left of Simple 1
-const RETAIL_BAND_H = 30; // co-brand band added to the top of Simple 2
+const RETAIL_ZONE_W = 96; // co-brand column added to the left of Simple 1
+const RETAIL_BAND_H = 36; // co-brand band added to the top of Simple 2
+const RETAIL_BAND_H_TALL = 46; // taller band for square / stacked partner marks
 
 const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -1514,6 +1568,12 @@ function animateTo(key, to) {
     else       { anim[key] = to; animating--; draw(); }
   };
   animRAF[key] = requestAnimationFrame(step);
+}
+
+// A square mark (a monogram, say) needs a deeper band than a wide lockup.
+function retailBandH() {
+  const logo = retailerLogos[currentRetailer];
+  return (logo && _logoAspect(logo) < 2.2) ? RETAIL_BAND_H_TALL : RETAIL_BAND_H;
 }
 
 function qrAmount()     { return (currentData && currentData.report) ? anim.qr : 0; }
@@ -1706,7 +1766,7 @@ function drawSimple1(ctx, W, H, v, T, transp) {
     ctx.beginPath(); ctx.rect(0, 0, rz, H); ctx.clip();
     ctx.globalAlpha = contentFade(rp);
     // Anchored to the divider, so the logo is drawn out of the card as it opens
-    drawRetailerMark(ctx, rz - RETAIL_ZONE_W / 2, H / 2 + 4, RETAIL_ZONE_W - 16, 22, T);
+    drawRetailerMark(ctx, rz - RETAIL_ZONE_W / 2, H / 2 + 3, RETAIL_ZONE_W - 20, 38, T);
     ctx.restore();
     vline(ctx, rz, PAD, H - PAD, T.divider);
   }
@@ -1826,7 +1886,8 @@ function drawSimple2(ctx, W, H, v, T, transp) {
   const qrPlate  = QR_SQ2 + qrChip;        // white panel is a fixed square
   const qrGapFull = 14;
   const cardW    = W - (qrPlate + qrGapFull) * qp;
-  const bandH    = RETAIL_BAND_H * rp;
+  const bandFull = retailBandH();
+  const bandH    = bandFull * rp;
 
   // Co-brand band — the logo is anchored to the band's lower edge so it is
   // drawn down out of the card as the band opens
@@ -1834,7 +1895,7 @@ function drawSimple2(ctx, W, H, v, T, transp) {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, cardW, bandH); ctx.clip();
     ctx.globalAlpha = contentFade(rp);
-    drawRetailerMark(ctx, cardW / 2, bandH - RETAIL_BAND_H / 2, cardW - PAD * 4, 18, T);
+    drawRetailerMark(ctx, cardW / 2, bandH - bandFull / 2, cardW - PAD * 4, bandFull - 12, T);
     ctx.restore();
     hline(ctx, PAD, cardW - PAD, bandH, T.divider);
   }
@@ -1957,7 +2018,7 @@ function draw(target) {
     const qp = qrAmount(), rp = retailAmount();
     if (currentFormat === 'simple2') {
       const logicalW = 200 + QR_ZONE_W2 * qp;
-      const logicalH = 140 + RETAIL_BAND_H * rp;
+      const logicalH = 140 + retailBandH() * rp;
       canvas.width  = Math.round(logicalW * CANVAS_SCALE);
       canvas.height = Math.round(logicalH * CANVAS_SCALE);
       shell.style.maxWidth = Math.round(logicalW * 1.8) + 'px';
