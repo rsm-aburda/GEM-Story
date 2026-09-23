@@ -611,6 +611,37 @@
       color: var(--muted);
     }
 
+    .retail-disclaimer {
+      font-size: 8px;
+      line-height: 1.7;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      border-left: 1px solid var(--stroke);
+      padding-left: 9px;
+      margin-top: 2px;
+    }
+
+    .retail-cta {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-decoration: none;
+      border: 1px dashed rgba(201,162,75,0.35);
+      border-radius: 8px;
+      padding: 9px 10px;
+      text-align: center;
+      transition: all 0.15s;
+      margin-top: 2px;
+    }
+    .retail-cta:hover {
+      border-style: solid;
+      border-color: var(--gold);
+      background: rgba(201,162,75,0.07);
+      color: var(--gold-lt);
+    }
+
     .retail-lock {
       display: flex;
       align-items: center;
@@ -1123,6 +1154,19 @@
           Partner logos are supplied and managed by GIA. Retailers cannot upload
           their own artwork or edit report data.
         </div>
+
+        <!-- PLACEHOLDER COPY — pending GIA legal sign-off before launch. -->
+        <div class="retail-disclaimer">
+          GIA does not endorse, sponsor or recommend any retailer. A partner logo
+          identifies where the jewelry was purchased and does not imply
+          affiliation with, or approval by, GIA. All logos remain the property of
+          their respective owners. GIA verifies the diamond, not the seller.
+        </div>
+
+        <!-- PLACEHOLDER LINK — point at the real partner programme page. -->
+        <a class="retail-cta" id="partnerSignupLink" href="#" target="_blank" rel="noopener">
+          Are you a retailer? Add your store &#8594;
+        </a>
       </div>
 
       <hr class="divider" />
@@ -1230,6 +1274,9 @@ function partnerFiles(id, variant) {
     ? [b + '-black.svg', b + '-black.png', b + '-dark.svg', b + '-dark.png']
     : [b + '-white.svg', b + '-white.png', b + '.svg', b + '.png', b + '.jpg'];
 }
+
+// TODO: replace with the live GIA retail partner programme page before launch.
+const PARTNER_SIGNUP_URL = 'https://www.gia.edu/retailer-programme-placeholder';
 
 const retailerLogos = {};    // id → rasterized canvas (or null when unavailable)
 const retailerLogoSrc = {};  // id → the file that actually loaded
@@ -1421,6 +1468,7 @@ function renderPartnerTiles() {
   });
 }
 renderPartnerTiles();
+document.getElementById('partnerSignupLink').href = PARTNER_SIGNUP_URL;
 
 function updatePartnerLockup() {
   const lock = document.getElementById('partnerLockup');
@@ -1532,7 +1580,7 @@ const QR_ZONE_W  = 70;  // extra width reserved on Simple 1 when the QR toggle i
 const QR_ZONE_W2 = 138; // extra width reserved on Simple 2 when the QR toggle is on (big side column)
 const QR_SQ2     = 116; // QR module size inside the Simple 2 side column
 const RETAIL_ZONE_W = 96; // co-brand column added to the left of Simple 1
-const RETAIL_BAND_H = 36; // co-brand band added to the top of Simple 2
+const RETAIL_BAND_H = 34; // co-brand band added to the top of Simple 2
 const RETAIL_BAND_H_TALL = 46; // taller band for square / stacked partner marks
 
 const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1916,15 +1964,16 @@ function drawSimple2(ctx, W, H, v, T, transp) {
   const bandH    = bandFull * rp;
 
   // Co-brand band — the logo is anchored to the band's lower edge so it is
-  // drawn down out of the card as the band opens
+  // drawn down out of the card as the band opens. It clears the top edge by the
+  // card's own padding, so the space above it matches the space below.
   if (bandH > 0.5) {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, cardW, bandH); ctx.clip();
     ctx.globalAlpha = contentFade(rp);
+    const markH = bandFull - PAD;
     const markW = Math.min(cardW - PAD * 4, 88);
-    drawRetailerMark(ctx, cardW / 2, bandH - bandFull / 2, markW, bandFull - 12, T);
+    drawRetailerMark(ctx, cardW / 2, bandH - markH / 2, markW, markH, T);
     ctx.restore();
-    hline(ctx, PAD, cardW - PAD, bandH, T.divider);
   }
 
   ctx.save();
