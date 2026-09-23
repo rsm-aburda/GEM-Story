@@ -509,6 +509,119 @@
     }
     .verified-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
 
+    /* Co-brand lockup in the header — shown only for an approved retail partner */
+    .partner-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .partner-lockup[hidden] { display: none; }
+    .partner-rule { width: 1px; height: 26px; background: var(--stroke); }
+    .partner-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--ivory);
+      line-height: 1;
+    }
+    .partner-logo { height: 22px; width: auto; display: block; }
+    .partner-logo[hidden], .partner-name[hidden] { display: none; }
+
+    /* Retail partner picker */
+    select option { background: var(--card); color: var(--ivory); }
+
+    .partner-filter {
+      font-size: 11px !important;
+      padding: 8px 11px !important;
+      letter-spacing: 1px;
+    }
+
+    .partner-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      max-height: 232px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .partner-grid::-webkit-scrollbar { width: 4px; }
+    .partner-grid::-webkit-scrollbar-thumb { background: var(--stroke); border-radius: 4px; }
+
+    .partner-tile {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 10px;
+      padding: 10px 8px 8px;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+      font-family: 'Georgia', serif;
+      text-align: center;
+      overflow: hidden;
+    }
+    .partner-tile:hover { border-color: #6B5838; transform: translateY(-1px); }
+    .partner-tile.active { border-color: var(--gold); background: #231B0A; }
+
+    .partner-tile img {
+      height: 20px;
+      max-width: 100%;
+      width: auto;
+      object-fit: contain;
+      opacity: 0.9;
+    }
+    .pt-mark {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--body);
+      line-height: 1;
+    }
+    .partner-tile.active .pt-mark { color: var(--gold-lt); }
+    .pt-name {
+      font-size: 7.5px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .partner-tile.active .pt-name { color: var(--gold); }
+
+    .partner-empty {
+      grid-column: 1 / -1;
+      font-size: 9px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      padding: 14px 0;
+    }
+
+    .retail-note {
+      font-size: 8px;
+      line-height: 1.6;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .retail-lock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.75;
+    }
+
     .report-ref {
       font-size: 9px;
       letter-spacing: 1px;
@@ -922,6 +1035,13 @@
             style="opacity:0.75;" />
         </div>
       </div>
+
+      <!-- Retail partner co-brand — populated from the approved partner registry -->
+      <div class="partner-lockup" id="partnerLockup" hidden>
+        <div class="partner-rule"></div>
+        <img class="partner-logo" id="partnerLogo" alt="" hidden />
+        <div class="partner-name" id="partnerName"></div>
+      </div>
     </div>
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
       <div class="verified-badge">
@@ -985,6 +1105,24 @@
           <div class="toggle-track"></div>
           <div class="toggle-thumb"></div>
         </label>
+      </div>
+
+      <hr class="divider" />
+      <div class="section-label">Retail Partner</div>
+
+      <div class="field">
+        <label>Co-brand Sticker</label>
+        <input class="partner-filter" id="partnerFilter" type="text"
+          placeholder="Search partners" autocomplete="off"
+          oninput="renderPartnerTiles()" hidden />
+        <div class="partner-grid" id="partnerGrid"></div>
+        <div class="retail-lock">
+          <span class="verified-dot" style="width:5px;height:5px"></span> Approved partners only
+        </div>
+        <div class="retail-note">
+          Partner logos are supplied and managed by GIA. Retailers cannot upload
+          their own artwork or edit report data.
+        </div>
       </div>
 
       <hr class="divider" />
@@ -1069,6 +1207,32 @@ let showQR        = false;
 let currentData   = null;
 let giaLogoWhite  = null;
 let giaLogoBlack  = null;
+let currentRetailer = 'none';
+
+// ── Approved retail partners ──────────────────────────────────────────────────
+// Closed registry: only partners listed here can be co-branded. There is no
+// upload path and no free-text entry, so a retailer can never put its own
+// artwork — or its own stone data — on a GIA-verified sticker.
+// To add a partner: drop the approved artwork into assets/retailers/ named
+// after the id below, then add an entry here (see assets/retailers/README.md).
+const RETAILERS = {
+  none:   { id:'none',   name:'GIA only'         },
+  signet: { id:'signet', name:'Signet Jewelers', wordmark:'SIGNET' },
+  jared:  { id:'jared',  name:'Jared',           wordmark:'JARED'  },
+};
+
+// Artwork is found by convention, so a new partner needs no path wiring.
+// White/reversed is the primary mark; a -black file is only needed if the
+// partner wants bespoke artwork on the Light theme.
+function partnerFiles(id, variant) {
+  const b = 'assets/retailers/' + id;
+  return variant === 'dark'
+    ? [b + '-black.svg', b + '-black.png', b + '-dark.svg', b + '-dark.png']
+    : [b + '-white.svg', b + '-white.png', b + '.svg', b + '.png', b + '.jpg'];
+}
+
+const retailerLogos = {};    // id → rasterized canvas (or null when unavailable)
+const retailerLogoSrc = {};  // id → the file that actually loaded
 
 // ── Demo data ─────────────────────────────────────────────────────────────────
 const DEMO_REPORTS = {
@@ -1128,6 +1292,111 @@ loadSvgCrisp('assets/GIA logo horizontal black.svg', canvas => {
   giaLogoBlack = canvas;
   draw();
 });
+
+// Partner logos are optional — each falls back to a typeset wordmark if the
+// approved artwork has not been added to assets/retailers/ yet.
+function loadFirst(srcs, cb) {
+  const list = Array.isArray(srcs) ? srcs.slice() : [srcs];
+  (function next() {
+    if (!list.length) return cb(null, null);
+    const src = list.shift();
+    loadSvgCrisp(src, c => c ? cb(c, src) : next());
+  })();
+}
+
+Object.values(RETAILERS).forEach(r => {
+  if (r.id === 'none') return;
+  loadFirst(partnerFiles(r.id), (c, src) => {
+    if (!c) return;
+    retailerLogos[r.id] = c; retailerLogoSrc[r.id] = src;
+    renderPartnerTiles(); updatePartnerLockup(); draw();
+  });
+  loadFirst(partnerFiles(r.id, 'dark'), c => {
+    if (!c) return;
+    retailerLogos[r.id + ':dark'] = c; draw();
+  });
+});
+
+// Picker tiles are built from the registry — the only source of partner
+// options. Each tile shows the partner's own approved logo once its file is
+// present, and a typeset wordmark until then.
+const PARTNER_FILTER_AT = 8; // show the search box once the list gets long
+
+function renderPartnerTiles() {
+  const grid = document.getElementById('partnerGrid');
+  if (!grid) return;
+
+  const all    = Object.values(RETAILERS);
+  const filter = document.getElementById('partnerFilter');
+  filter.hidden = all.length <= PARTNER_FILTER_AT;
+  const q = filter.hidden ? '' : filter.value.trim().toLowerCase();
+  const list = all.filter(r => r.id === 'none' || !q || r.name.toLowerCase().includes(q));
+
+  grid.textContent = '';
+
+  if (!list.length) {
+    const empty = document.createElement('div');
+    empty.className = 'partner-empty';
+    empty.textContent = 'No approved partner matches';
+    grid.appendChild(empty);
+    return;
+  }
+
+  list.forEach(r => {
+    const tile = document.createElement('div');
+    tile.className = 'partner-tile' + (r.id === currentRetailer ? ' active' : '');
+    tile.onclick = () => setRetailer(r.id);
+
+    const src = r.id === 'none' ? 'assets/GIA logo horizontal white.svg' : retailerLogoSrc[r.id];
+    if (src) {
+      const img = document.createElement('img');
+      img.src = src; img.alt = r.name;
+      tile.appendChild(img);
+    } else {
+      const mark = document.createElement('div');
+      mark.className = 'pt-mark';
+      mark.textContent = r.wordmark || r.name;
+      tile.appendChild(mark);
+    }
+
+    const name = document.createElement('div');
+    name.className = 'pt-name';
+    name.textContent = r.name;
+    tile.appendChild(name);
+
+    grid.appendChild(tile);
+  });
+}
+renderPartnerTiles();
+
+function updatePartnerLockup() {
+  const lock = document.getElementById('partnerLockup');
+  if (!lock) return;
+  const r  = RETAILERS[currentRetailer];
+  const on = currentRetailer !== 'none';
+  lock.hidden = !on;
+  if (!on) return;
+
+  const img  = document.getElementById('partnerLogo');
+  const name = document.getElementById('partnerName');
+  const src  = retailerLogoSrc[r.id];
+  if (src) { img.src = src; img.alt = r.name; img.hidden = false; name.hidden = true; }
+  else     { name.textContent = r.wordmark || r.name; name.hidden = false; img.hidden = true; }
+}
+
+function setRetailer(id) {
+  currentRetailer = RETAILERS[id] ? id : 'none';
+  const r  = RETAILERS[currentRetailer];
+  const on = currentRetailer !== 'none';
+
+  renderPartnerTiles();
+  updatePartnerLockup();
+  if (on && window.Motion && !REDUCED_MOTION) {
+    Motion.animate(document.getElementById('partnerLockup'),
+      { opacity: [0, 1], x: [-10, 0] }, { duration: 0.35, easing: 'ease-out' });
+  }
+  animateTo('retail', on ? 1 : 0);
+}
 
 // ── Landing interactions ──────────────────────────────────────────────────────
 function quickDemo(num) {
@@ -1208,6 +1477,51 @@ function resetToLanding() {
 const CANVAS_SCALE = 2; // render at 2x for crispness
 const QR_ZONE_W  = 70;  // extra width reserved on Simple 1 when the QR toggle is on
 const QR_ZONE_W2 = 138; // extra width reserved on Simple 2 when the QR toggle is on (big side column)
+const QR_SQ2     = 116; // QR module size inside the Simple 2 side column
+const RETAIL_ZONE_W = 88; // co-brand column added to the left of Simple 1
+const RETAIL_BAND_H = 30; // co-brand band added to the top of Simple 2
+
+const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// ── Drawer animation ──────────────────────────────────────────────────────────
+// The QR panel and the co-brand column don't pop in — they slide open like a
+// drawer. `anim` holds each one's 0→1 open amount, driven per frame so the
+// canvas itself grows with the panel instead of snapping to a new size.
+const anim    = { qr: 0, retail: 0 };
+const animRAF = {};
+let animating = 0;
+
+const easeOutQuint  = t => 1 - Math.pow(1 - t, 5);
+const easeInOutQuad = t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+
+function animateTo(key, to) {
+  const from = anim[key];
+  if (Math.abs(from - to) < 0.001) { anim[key] = to; draw(); return; }
+  if (REDUCED_MOTION) { anim[key] = to; draw(); return; }
+
+  cancelAnimationFrame(animRAF[key]);
+  const opening = to > from;
+  const dur     = opening ? 520 : 380;           // pulling open is slower than sliding shut
+  const ease    = opening ? easeOutQuint : easeInOutQuad;
+  const t0      = performance.now();
+  animating++;
+
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur);
+    anim[key] = from + (to - from) * ease(t);
+    draw();
+    if (t < 1) { animRAF[key] = requestAnimationFrame(step); }
+    else       { anim[key] = to; animating--; draw(); }
+  };
+  animRAF[key] = requestAnimationFrame(step);
+}
+
+function qrAmount()     { return (currentData && currentData.report) ? anim.qr : 0; }
+function retailAmount() { return currentRetailer === 'none' ? 0 : anim.retail; }
+
+// Fade panel contents in over the back half of the slide so the drawer reads as
+// solid while it opens, then its contents settle.
+function contentFade(p) { return Math.max(0, Math.min(1, (p - 0.25) / 0.6)); }
 
 
 function setFormat(name, btn) {
@@ -1239,7 +1553,7 @@ function onGlassToggle() {
 
 function onQRToggle() {
   showQR = document.getElementById('qrToggle').checked;
-  draw();
+  animateTo('qr', showQR ? 1 : 0);
 }
 
 function reportCheckUrl(reportNum) {
@@ -1247,13 +1561,48 @@ function reportCheckUrl(reportNum) {
 }
 
 // Draws a QR code into a size x size box at (x, y). qrcode() comes from assets/qrcode.js.
+// While the drawer is animating we reuse a cached raster instead of re-encoding
+// the QR every frame.
+const _qrCache = new Map();
+
+function qrRaster(text, fg) {
+  const key = text + '|' + fg;
+  if (_qrCache.has(key)) return _qrCache.get(key);
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const cell  = 6;
+  const off   = document.createElement('canvas');
+  off.width = off.height = count * cell;
+  const octx = off.getContext('2d');
+  octx.fillStyle = fg;
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (qr.isDark(r, c)) octx.fillRect(c * cell, r * cell, cell, cell);
+    }
+  }
+  _qrCache.set(key, off);
+  return off;
+}
+
 function drawQRCode(ctx, x, y, size, text, fg, bg) {
+  if (bg) { ctx.save(); ctx.fillStyle = bg; ctx.fillRect(x, y, size, size); ctx.restore(); }
+
+  if (animating) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(qrRaster(text, fg), x, y, size, size);
+    ctx.restore();
+    return;
+  }
+
   const qr = qrcode(0, 'M');
   qr.addData(text);
   qr.make();
   const count = qr.getModuleCount();
   const cell = size / count;
-  if (bg) { ctx.save(); ctx.fillStyle = bg; ctx.fillRect(x, y, size, size); ctx.restore(); }
   ctx.save(); ctx.fillStyle = fg;
   for (let r = 0; r < count; r++) {
     for (let c = 0; c < count; c++) {
@@ -1301,22 +1650,79 @@ function _logoAspect(logo) {
     : (logo.width && logo.height) ? logo.width / logo.height : 4.0;
 }
 
+// ── Retail partner mark ───────────────────────────────────────────────────────
+// Draws the approved partner logo centred in the given box. Falls back to a
+// typeset wordmark when the official artwork isn't in assets/retailers/ yet.
+function drawRetailerMark(ctx, cx, cy, maxW, maxH, T) {
+  const r = RETAILERS[currentRetailer];
+  if (!r || r.id === 'none') return;
+
+  const darkMark = retailerLogos[r.id + ':dark'];
+  const logo = (currentTheme === 'light' && darkMark) ? darkMark : retailerLogos[r.id];
+
+  if (logo) {
+    const ar = _logoAspect(logo);
+    let w = maxW, h = w / ar;
+    if (h > maxH) { h = maxH; w = h * ar; }
+    ctx.save();
+    // Partners supply a white/reversed mark. On the Light theme, with no
+    // bespoke dark artwork, it sits on a dark chip so it stays legible.
+    if (currentTheme === 'light' && !darkMark) {
+      const px = 7, py = 5;
+      ctx.fillStyle = '#17130D';
+      rrect(ctx, cx - w / 2 - px, cy - h / 2 - py, w + px * 2, h + py * 2, 5);
+      ctx.fill();
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(logo, cx - w / 2, cy - h / 2, w, h);
+    ctx.restore();
+    return;
+  }
+
+  const mark = r.wordmark || r.name.toUpperCase();
+  const fs   = Math.max(9, Math.min(maxH, (maxW - 6) / (mark.length * 0.72)));
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = T.text;
+  ctx.font = `bold ${fs}px Georgia,serif`;
+  ctx.letterSpacing = '2px';
+  ctx.fillText(mark, cx, cy + fs * 0.35);
+  ctx.restore();
+}
+
 // ── Simple 1 layout ───────────────────────────────────────────────────────────
 function drawSimple1(ctx, W, H, v, T, transp) {
   drawBg(ctx, W, H, T, transp, 12);
   const PAD = 14, LOGO_ZONE = 86;
   const statDisplay = getStatDisplay();
 
+  // Co-brand column slides open on the left; everything else shifts right with it
+  const rp = retailAmount();
+  const rz = RETAIL_ZONE_W * rp;
+
+  if (rz > 0.5) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, rz, H); ctx.clip();
+    ctx.globalAlpha = contentFade(rp);
+    // Anchored to the divider, so the logo is drawn out of the card as it opens
+    drawRetailerMark(ctx, rz - RETAIL_ZONE_W / 2, H / 2 + 4, RETAIL_ZONE_W - 16, 22, T);
+    ctx.restore();
+    vline(ctx, rz, PAD, H - PAD, T.divider);
+  }
+
+  const ox = rz;
+
   // Logo zone: origin label → rule → logo centered
   const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
   const originLabel = v.origin === 'Lab-Grown' ? 'LAB-GROWN' : 'NATURAL';
-  const lz = LOGO_ZONE / 2;
+  const lz = ox + LOGO_ZONE / 2;
 
   ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 6px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(originLabel, lz, H / 2 - 16); ctx.restore();
 
-  hline(ctx, 5, LOGO_ZONE - 5, H / 2 - 9, T.divider);
+  hline(ctx, ox + 5, ox + LOGO_ZONE - 5, H / 2 - 9, T.divider);
 
   if (logo) {
     const ar = _logoAspect(logo);
@@ -1326,15 +1732,18 @@ function drawSimple1(ctx, W, H, v, T, transp) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.globalAlpha = 0.95;
-    ctx.drawImage(logo, (LOGO_ZONE - targetW) / 2, H / 2 - 5, targetW, drawH);
+    ctx.drawImage(logo, ox + (LOGO_ZONE - targetW) / 2, H / 2 - 5, targetW, drawH);
     ctx.restore();
   }
 
-  vline(ctx, LOGO_ZONE, PAD, H - PAD, T.divider);
+  vline(ctx, ox + LOGO_ZONE, PAD, H - PAD, T.divider);
 
-  const qrOn = showQR && v.report;
-  const qrChip = 8, qrZoneW = qrOn ? (H - PAD * 2) : 0, qrGap = qrOn ? 12 : 0;
-  const sx = LOGO_ZONE + 10, sw = W - sx - PAD - qrZoneW - qrGap;
+  // QR drawer: the panel slides out of the right edge as the canvas grows
+  const qp = v.report ? qrAmount() : 0;
+  const qrOn = qp > 0.002;
+  const qrSq = H - PAD * 2, qrGapFull = 12;
+  const qrZoneW = qrSq * qp, qrGap = qrGapFull * qp;
+  const sx = ox + LOGO_ZONE + 10, sw = W - sx - PAD - qrZoneW - qrGap;
   const vy = H / 2 + 2, ly = H / 2 + 16;
 
   if (statDisplay === 'carat') {
@@ -1367,11 +1776,18 @@ function drawSimple1(ctx, W, H, v, T, transp) {
   }
 
   if (qrOn) {
-    const zx = W - PAD - qrZoneW, zy = PAD;
-    vline(ctx, zx - qrGap / 2, PAD, H - PAD, T.divider);
-    ctx.save(); ctx.fillStyle = '#ffffff';
-    rrect(ctx, zx, zy, qrZoneW, qrZoneW, 4); ctx.fill(); ctx.restore();
-    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, qrZoneW - qrChip, reportCheckUrl(v.report), '#0d0d0d', null);
+    const qrChip = 8;
+    const zy = PAD;
+    const zRight = W - PAD;          // travels right as the drawer is pulled out
+    const zx = zRight - qrSq;        // panel's resting position
+    vline(ctx, zRight - qrZoneW - qrGap / 2, PAD, H - PAD, T.divider);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(zRight - qrZoneW, zy, qrZoneW, qrSq); ctx.clip();
+    ctx.fillStyle = '#ffffff';
+    rrect(ctx, zx, zy, qrSq, qrSq, 4); ctx.fill();
+    ctx.globalAlpha = contentFade(qp);
+    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, qrSq - qrChip, reportCheckUrl(v.report), '#0d0d0d', null);
+    ctx.restore();
   }
 
   if (!transp) {
@@ -1402,16 +1818,57 @@ function _drawVerifiedByLogo(ctx, W, H, divY, PAD, T) {
 function drawSimple2(ctx, W, H, v, T, transp) {
   drawBg(ctx, W, H, T, transp, 14);
   const PAD = 12;
-  const statDisplay = getStatDisplay();
-  const qrOn = showQR && v.report;
 
-  // When the QR is on, the existing stacked layout keeps its original width (cardW)
-  // and a large QR column fills the extra width added to the right of it.
-  const qrSize = qrOn ? H - PAD * 2 : 0;
-  const qrChip = 8;
-  const qrZoneW = qrOn ? qrSize + qrChip : 0;
-  const qrGap = qrOn ? 14 : 0;
-  const cardW = qrOn ? W - qrZoneW - qrGap : W;
+  // Drawer amounts: QR column opens to the right, co-brand band opens downward
+  const qp = v.report ? qrAmount() : 0;
+  const rp = retailAmount();
+  const qrChip   = 8;
+  const qrPlate  = QR_SQ2 + qrChip;        // white panel is a fixed square
+  const qrGapFull = 14;
+  const cardW    = W - (qrPlate + qrGapFull) * qp;
+  const bandH    = RETAIL_BAND_H * rp;
+
+  // Co-brand band — the logo is anchored to the band's lower edge so it is
+  // drawn down out of the card as the band opens
+  if (bandH > 0.5) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, cardW, bandH); ctx.clip();
+    ctx.globalAlpha = contentFade(rp);
+    drawRetailerMark(ctx, cardW / 2, bandH - RETAIL_BAND_H / 2, cardW - PAD * 4, 18, T);
+    ctx.restore();
+    hline(ctx, PAD, cardW - PAD, bandH, T.divider);
+  }
+
+  ctx.save();
+  ctx.translate(0, bandH);
+  drawSimple2Body(ctx, cardW, H - bandH, v, T, PAD);
+  ctx.restore();
+
+  if (qp > 0.002) {
+    const zRight  = W;                       // travels right as the drawer opens
+    const zx      = zRight - qrPlate;        // panel's resting position
+    const zy      = (H - qrPlate) / 2;
+    const revealW = qrPlate * qp;
+    vline(ctx, zRight - revealW - qrGapFull * qp / 2, PAD, H - PAD, T.divider);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(zRight - revealW, zy, revealW, qrPlate); ctx.clip();
+    ctx.fillStyle = '#ffffff';
+    rrect(ctx, zx, zy, qrPlate, qrPlate, 5); ctx.fill();
+    ctx.globalAlpha = contentFade(qp);
+    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, QR_SQ2, reportCheckUrl(v.report), '#0d0d0d', null);
+    ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W-1, H-1, 14); ctx.stroke(); ctx.restore();
+  }
+}
+
+// Stacked card contents (origin → carat → stats → GIA lockup), drawn inside
+// whatever box the co-brand band and QR drawer leave behind.
+function drawSimple2Body(ctx, cardW, H, v, T, PAD) {
+  const statDisplay = getStatDisplay();
 
   // Origin header
   ctx.save(); ctx.fillStyle = T.accent; ctx.font = '500 7px sans-serif';
@@ -1463,19 +1920,6 @@ function drawSimple2(ctx, W, H, v, T, transp) {
     hline(ctx, PAD, cardW-PAD, div3, T.divider);
     _drawVerifiedByLogo(ctx, cardW, H, div3, PAD, T);
   }
-
-  if (qrOn) {
-    const zx = cardW + qrGap, zy = PAD;
-    vline(ctx, cardW + qrGap / 2, PAD, H - PAD, T.divider);
-    ctx.save(); ctx.fillStyle = '#ffffff';
-    rrect(ctx, zx, zy, qrZoneW, qrZoneW, 5); ctx.fill(); ctx.restore();
-    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, qrSize, reportCheckUrl(v.report), '#0d0d0d', null);
-  }
-
-  if (!transp) {
-    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
-    rrect(ctx, 0.5, 0.5, W-1, H-1, 14); ctx.stroke(); ctx.restore();
-  }
 }
 
 // ── Background ghost stickers ─────────────────────────────────────────────────
@@ -1508,15 +1952,18 @@ function draw(target) {
 
   // Dynamically size the canvas based on format, stat mode, and whether the QR band is shown
   if (isLive) {
-    const qrOn = showQR && currentData && currentData.report;
+    // Drawer amounts drive the canvas size directly, so the sticker grows and
+    // shrinks with the panels instead of jumping between two fixed sizes.
+    const qp = qrAmount(), rp = retailAmount();
     if (currentFormat === 'simple2') {
-      const logicalW = 200 + (qrOn ? QR_ZONE_W2 : 0);
-      canvas.width  = logicalW * CANVAS_SCALE;
-      canvas.height = 140 * CANVAS_SCALE;
+      const logicalW = 200 + QR_ZONE_W2 * qp;
+      const logicalH = 140 + RETAIL_BAND_H * rp;
+      canvas.width  = Math.round(logicalW * CANVAS_SCALE);
+      canvas.height = Math.round(logicalH * CANVAS_SCALE);
       shell.style.maxWidth = Math.round(logicalW * 1.8) + 'px';
     } else {
-      const baseW = getStatDisplay() === 'carat' ? 260 : 460;
-      canvas.width  = (baseW + (qrOn ? QR_ZONE_W : 0)) * CANVAS_SCALE;
+      const baseW = (getStatDisplay() === 'carat' ? 260 : 460) + RETAIL_ZONE_W * rp;
+      canvas.width  = Math.round((baseW + QR_ZONE_W * qp) * CANVAS_SCALE);
       canvas.height = 84 * CANVAS_SCALE;
       shell.style.maxWidth = '';
     }
@@ -1537,7 +1984,9 @@ function draw(target) {
   else drawSimple1(ctx, logW, logH, v, T, transp);
   ctx.restore();
 
-  if (isLive && window.Motion) animateShellResize(shell, prevW, prevH);
+  // While a drawer is sliding the canvas is already being resized every frame —
+  // the FLIP resize is only for discrete changes (format, stat mode, theme).
+  if (isLive && window.Motion && !animating) animateShellResize(shell, prevW, prevH);
 }
 
 // Smoothly grows/shrinks the preview shell (FLIP-style) whenever a control change
