@@ -611,6 +611,82 @@
       color: var(--muted);
     }
 
+    /* Chevron disclosure — the body animates on grid-template-rows, so it
+       opens smoothly without a measured pixel height */
+    .accordion { display: flex; flex-direction: column; }
+
+    .ac-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 11px 2px;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      color: var(--body);
+      text-align: left;
+      transition: color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ac-head:hover { color: var(--gold-lt); }
+    .ac-head:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+
+    .ac-chev {
+      font-size: 15px;
+      line-height: 1;
+      color: var(--gold);
+      transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
+      flex-shrink: 0;
+      width: 9px;
+      text-align: center;
+    }
+    .accordion.open .ac-chev { transform: rotate(90deg); }
+
+    .ac-title {
+      flex: 1;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .ac-meta {
+      font-size: 8px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      max-width: 45%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .accordion.open .ac-meta { color: var(--gold); }
+
+    .ac-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s cubic-bezier(0.22,1,0.36,1);
+    }
+    .accordion.open .ac-body { grid-template-rows: 1fr; }
+
+    .ac-inner {
+      overflow: hidden;
+      min-height: 0;
+      visibility: hidden;
+      transition: visibility 0s 0.32s;  /* keeps collapsed content out of tab order */
+    }
+    .accordion.open .ac-inner { visibility: visible; transition-delay: 0s; }
+
+    /* Indent the contents off the chevron so each panel reads as one group */
+    .ac-inner > * { margin-left: 18px; }
+    .ac-inner > * + * { margin-top: 10px; }
+    .ac-inner > *:last-child { margin-bottom: 12px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ac-body, .ac-chev { transition: none; }
+    }
+
     .retail-disclaimer {
       font-size: 8px;
       line-height: 1.7;
@@ -1139,34 +1215,56 @@
       </div>
 
       <hr class="divider" />
-      <div class="section-label">Retail Partner</div>
+      <div class="section-label">Retailers</div>
 
-      <div class="field">
-        <label>Co-brand Sticker</label>
-        <input class="partner-filter" id="partnerFilter" type="text"
-          placeholder="Search partners" autocomplete="off"
-          oninput="renderPartnerTiles()" hidden />
-        <div class="partner-grid" id="partnerGrid"></div>
-        <div class="retail-lock">
-          <span class="verified-dot" style="width:5px;height:5px"></span> Approved partners only
+      <!-- Both panels collapse, so the sidebar stays short on a phone -->
+      <div class="accordion open" id="acPartners">
+        <button class="ac-head" type="button" aria-expanded="true"
+          aria-controls="acPartnersBody" onclick="toggleAccordion(this)">
+          <span class="ac-chev" aria-hidden="true">&#8250;</span>
+          <span class="ac-title">Co-brand Sticker</span>
+          <span class="ac-meta" id="acPartnersMeta">GIA only</span>
+        </button>
+        <div class="ac-body" id="acPartnersBody">
+          <div class="ac-inner">
+            <input class="partner-filter" id="partnerFilter" type="text"
+              placeholder="Search retailers" autocomplete="off"
+              oninput="renderPartnerTiles()" hidden />
+            <div class="partner-grid" id="partnerGrid"></div>
+            <div class="retail-lock">
+              <span class="verified-dot" style="width:5px;height:5px"></span> Approved retailers only
+            </div>
+            <div class="retail-note">
+              Partner logos are supplied by the company and managed by GIA.
+              Retailers cannot upload their own artwork or edit report data.
+            </div>
+          </div>
         </div>
-        <div class="retail-note">
-          Partner logos are supplied and managed by GIA. Retailers cannot upload
-          their own artwork or edit report data.
-        </div>
+      </div>
 
-        <!-- PLACEHOLDER COPY — pending GIA legal sign-off before launch. -->
-        <div class="retail-disclaimer">
-          GIA does not endorse, sponsor or recommend any retailer. A partner logo
-          identifies where the jewelry was purchased and does not imply
-          affiliation with, or approval by, GIA. All logos remain the property of
-          their respective owners. GIA verifies the diamond, not the seller.
-        </div>
+      <div class="accordion" id="acDisclaimer">
+        <button class="ac-head" type="button" aria-expanded="false"
+          aria-controls="acDisclaimerBody" onclick="toggleAccordion(this)">
+          <span class="ac-chev" aria-hidden="true">&#8250;</span>
+          <span class="ac-title">Disclaimer</span>
+        </button>
+        <div class="ac-body" id="acDisclaimerBody">
+          <div class="ac-inner">
+            <!-- PLACEHOLDER COPY — pending GIA legal sign-off before launch. -->
+            <div class="retail-disclaimer">
+              GIA does not endorse, sponsor or recommend any retailer. A partner
+              logo identifies where the jewelry was purchased and does not imply
+              affiliation with, or approval by, GIA. All logos remain the
+              property of their respective owners. GIA verifies the diamond,
+              not the seller.
+            </div>
 
-        <!-- PLACEHOLDER LINK — point at the real partner programme page. -->
-        <a class="retail-cta" id="partnerSignupLink" href="#" target="_blank" rel="noopener">
-          Are you a retailer? Add your store &#8594;
-        </a>
+            <!-- PLACEHOLDER LINK — point at the real partner programme page. -->
+            <a class="retail-cta" id="partnerSignupLink" href="#" target="_blank" rel="noopener">
+              Are you a retailer? Add your store &#8594;
+            </a>
+          </div>
+        </div>
       </div>
 
       <hr class="divider" />
@@ -1470,12 +1568,23 @@ function renderPartnerTiles() {
 renderPartnerTiles();
 document.getElementById('partnerSignupLink').href = PARTNER_SIGNUP_URL;
 
+function toggleAccordion(btn) {
+  const ac = btn.closest('.accordion');
+  const open = ac.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
 function updatePartnerLockup() {
   const lock = document.getElementById('partnerLockup');
   if (!lock) return;
   const r  = RETAILERS[currentRetailer];
   const on = currentRetailer !== 'none';
   lock.hidden = !on;
+
+  // The collapsed panel header still says which retailer is selected
+  const meta = document.getElementById('acPartnersMeta');
+  if (meta) meta.textContent = on ? r.name : 'GIA only';
+
   if (!on) return;
 
   const img  = document.getElementById('partnerLogo');
