@@ -362,7 +362,7 @@
     .c-sticker.blush .cs-logo { color: rgba(232,160,176,0.85); }
     .c-sticker.blush .cs-stat { border-color: rgba(232,160,176,0.1); }
 
-    /* Stacked (Simple 2) variant */
+    /* Stacked (Card) variant */
     .c-sticker.stacked {
       flex-direction: column;
       align-items: center;
@@ -1175,8 +1175,8 @@
       <div class="field">
         <label>Format</label>
         <div class="btn-row-sm">
-          <button class="theme-btn fmt-btn active" onclick="setFormat('simple',this)">Simple 1</button>
-          <button class="theme-btn fmt-btn"        onclick="setFormat('simple2',this)">Simple 2</button>
+          <button class="theme-btn fmt-btn active" onclick="setFormat('banner',this)">Banner</button>
+          <button class="theme-btn fmt-btn"        onclick="setFormat('card',this)">Card</button>
         </div>
       </div>
 
@@ -1244,7 +1244,7 @@
 <script>
 // ── State ─────────────────────────────────────────────────────────────────────
 let currentTheme  = 'dark';
-let currentFormat = 'simple';
+let currentFormat = 'banner';
 let isTransparent = false;
 let isGlass       = false;
 let showQR        = false;
@@ -1537,7 +1537,7 @@ function revealApp(data) {
   document.getElementById('appClarity').textContent = data.clarity;
   document.getElementById('seeReportBtn').href = reportCheckUrl(data.report);
 
-  // Reset canvas shell to full width for Simple 1 default
+  // Reset canvas shell to full width for the Banner default
   document.getElementById('canvasShell').style.maxWidth = '';
 
   // Animate out landing, in app
@@ -1576,11 +1576,11 @@ function resetToLanding() {
 
 // ── Controls ──────────────────────────────────────────────────────────────────
 const CANVAS_SCALE = 2; // render at 2x for crispness
-const QR_ZONE_W  = 70;  // extra width reserved on Simple 1 when the QR toggle is on
-const QR_ZONE_W2 = 138; // extra width reserved on Simple 2 when the QR toggle is on (big side column)
-const QR_SQ2     = 116; // QR module size inside the Simple 2 side column
-const RETAIL_ZONE_W = 96; // co-brand column added to the left of Simple 1
-const RETAIL_BAND_H = 34; // co-brand band added to the top of Simple 2
+const QR_ZONE_W  = 70;  // extra width reserved on the Banner when the QR toggle is on
+const QR_ZONE_W_CARD = 138; // extra width reserved on the Card when the QR toggle is on (big side column)
+const QR_SQ_CARD     = 116; // QR module size inside the Card side column
+const RETAIL_ZONE_W = 96; // co-brand column added to the left of the Banner
+const RETAIL_BAND_H = 34; // co-brand band added to the top of the Card
 const RETAIL_BAND_H_TALL = 46; // taller band for square / stacked partner marks
 
 const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1825,8 +1825,8 @@ function drawRetailerMark(ctx, cx, cy, maxW, maxH, T) {
   ctx.restore();
 }
 
-// ── Simple 1 layout ───────────────────────────────────────────────────────────
-function drawSimple1(ctx, W, H, v, T, transp) {
+// ── Banner layout ─────────────────────────────────────────────────────────────
+function drawBanner(ctx, W, H, v, T, transp) {
   drawBg(ctx, W, H, T, transp, 12);
   const PAD = 14, LOGO_ZONE = 86;
   const statDisplay = getStatDisplay();
@@ -1930,7 +1930,7 @@ function drawSimple1(ctx, W, H, v, T, transp) {
   }
 }
 
-// ── Simple 2 layout ───────────────────────────────────────────────────────────
+// ── Card layout ───────────────────────────────────────────────────────────────
 function _drawVerifiedByLogo(ctx, W, H, divY, PAD, T) {
   const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
   const sectionH = H - divY;
@@ -1949,7 +1949,7 @@ function _drawVerifiedByLogo(ctx, W, H, divY, PAD, T) {
   }
 }
 
-function drawSimple2(ctx, W, H, v, T, transp) {
+function drawCard(ctx, W, H, v, T, transp) {
   drawBg(ctx, W, H, T, transp, 14);
   const PAD = 12;
 
@@ -1957,7 +1957,7 @@ function drawSimple2(ctx, W, H, v, T, transp) {
   const qp = v.report ? qrAmount() : 0;
   const rp = retailAmount();
   const qrChip   = 8;
-  const qrPlate  = QR_SQ2 + qrChip;        // white panel is a fixed square
+  const qrPlate  = QR_SQ_CARD + qrChip;        // white panel is a fixed square
   const qrGapFull = 14;
   const cardW    = W - (qrPlate + qrGapFull) * qp;
   const bandFull = retailBandH();
@@ -1978,7 +1978,7 @@ function drawSimple2(ctx, W, H, v, T, transp) {
 
   ctx.save();
   ctx.translate(0, bandH);
-  drawSimple2Body(ctx, cardW, H - bandH, v, T, PAD);
+  drawCardBody(ctx, cardW, H - bandH, v, T, PAD);
   ctx.restore();
 
   if (qp > 0.002) {
@@ -1992,7 +1992,7 @@ function drawSimple2(ctx, W, H, v, T, transp) {
     ctx.fillStyle = '#ffffff';
     rrect(ctx, zx, zy, qrPlate, qrPlate, 5); ctx.fill();
     ctx.globalAlpha = contentFade(qp);
-    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, QR_SQ2, reportCheckUrl(v.report), '#0d0d0d', null);
+    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, QR_SQ_CARD, reportCheckUrl(v.report), '#0d0d0d', null);
     ctx.restore();
   }
 
@@ -2004,7 +2004,7 @@ function drawSimple2(ctx, W, H, v, T, transp) {
 
 // Stacked card contents (origin → carat → stats → GIA lockup), drawn inside
 // whatever box the co-brand band and QR drawer leave behind.
-function drawSimple2Body(ctx, cardW, H, v, T, PAD) {
+function drawCardBody(ctx, cardW, H, v, T, PAD) {
   const statDisplay = getStatDisplay();
 
   // Origin header
@@ -2063,10 +2063,10 @@ function drawSimple2Body(ctx, cardW, H, v, T, PAD) {
 function drawBgStickers() {
   const T = THEMES.dark;
   const demos = [
-    { canvas: 'bgS1', fn: drawSimple1, w:460, h:84,  d:{ carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  origin:'Natural', note:'' } },
-    { canvas: 'bgS2', fn: drawSimple2, w:200, h:140, d:{ carat:'2.47', cut:'Excellent', color:'D',  clarity:'VVS2', origin:'Natural', note:'' } },
-    { canvas: 'bgS3', fn: drawSimple1, w:460, h:84,  d:{ carat:'3.18', cut:'Excellent', color:'E',  clarity:'FL',   origin:'Natural', note:'' } },
-    { canvas: 'bgS4', fn: drawSimple2, w:200, h:140, d:{ carat:'0.91', cut:'Very Good', color:'G',  clarity:'VS1',  origin:'Lab-Grown', note:'' } },
+    { canvas: 'bgS1', fn: drawBanner, w:460, h:84,  d:{ carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  origin:'Natural', note:'' } },
+    { canvas: 'bgS2', fn: drawCard, w:200, h:140, d:{ carat:'2.47', cut:'Excellent', color:'D',  clarity:'VVS2', origin:'Natural', note:'' } },
+    { canvas: 'bgS3', fn: drawBanner, w:460, h:84,  d:{ carat:'3.18', cut:'Excellent', color:'E',  clarity:'FL',   origin:'Natural', note:'' } },
+    { canvas: 'bgS4', fn: drawCard, w:200, h:140, d:{ carat:'0.91', cut:'Very Good', color:'G',  clarity:'VS1',  origin:'Lab-Grown', note:'' } },
   ];
   demos.forEach(({ canvas, fn, w, h, d }) => {
     const el = document.getElementById(canvas);
@@ -2104,8 +2104,8 @@ function draw(target) {
     // Drawer amounts drive the canvas size directly, so the sticker grows and
     // shrinks with the panels instead of jumping between two fixed sizes.
     const qp = qrAmount(), rp = retailAmount();
-    if (currentFormat === 'simple2') {
-      const logicalW = 200 + QR_ZONE_W2 * qp;
+    if (currentFormat === 'card') {
+      const logicalW = 200 + QR_ZONE_W_CARD * qp;
       const logicalH = 140 + retailBandH() * rp;
       setCanvasSize(canvas, logicalW, logicalH);
       setShellMaxWidth(shell, Math.round(logicalW * 1.8) + 'px');
@@ -2127,8 +2127,8 @@ function draw(target) {
   ctx.scale(CANVAS_SCALE, CANVAS_SCALE);
   const logW = W / CANVAS_SCALE, logH = H / CANVAS_SCALE;
   const v = { ...currentData };
-  if (currentFormat === 'simple2') drawSimple2(ctx, logW, logH, v, T, transp);
-  else drawSimple1(ctx, logW, logH, v, T, transp);
+  if (currentFormat === 'card') drawCard(ctx, logW, logH, v, T, transp);
+  else drawBanner(ctx, logW, logH, v, T, transp);
   ctx.restore();
 
   // While a drawer is sliding the canvas is already being resized every frame —
