@@ -1541,8 +1541,15 @@ const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduc
 // The QR panel and the co-brand column don't pop in — they slide open like a
 // drawer. `anim` holds each one's 0→1 open amount, driven per frame so the
 // canvas itself grows with the panel instead of snapping to a new size.
-const anim    = { qr: 0, retail: 0 };
-const animRAF = {};
+// A short pause before a drawer opens lets the control register first, so the
+// panel reads as a response rather than part of the same movement.
+const DRAWER_DELAY = 200;   // ms held before a drawer starts sliding open
+const DRAWER_OPEN  = 520;   // ms to slide open
+const DRAWER_SHUT  = 380;   // ms to slide shut — quicker than opening
+
+const anim = { qr: 0, retail: 0 };
+const tracks = {};          // key → the slide currently running for it
+let tickRAF = null;
 let animating = 0;
 
 const easeOutQuint  = t => 1 - Math.pow(1 - t, 5);
@@ -1550,24 +1557,43 @@ const easeInOutQuad = t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
 
 function animateTo(key, to) {
   const from = anim[key];
-  if (Math.abs(from - to) < 0.001) { anim[key] = to; draw(); return; }
-  if (REDUCED_MOTION) { anim[key] = to; draw(); return; }
-
-  cancelAnimationFrame(animRAF[key]);
-  const opening = to > from;
-  const dur     = opening ? 520 : 380;           // pulling open is slower than sliding shut
-  const ease    = opening ? easeOutQuint : easeInOutQuad;
-  const t0      = performance.now();
-  animating++;
-
-  const step = now => {
-    const t = Math.min(1, (now - t0) / dur);
-    anim[key] = from + (to - from) * ease(t);
+  if (REDUCED_MOTION || Math.abs(from - to) < 0.001) {
+    delete tracks[key];
+    anim[key] = to;
+    animating = Object.keys(tracks).length;
     draw();
-    if (t < 1) { animRAF[key] = requestAnimationFrame(step); }
-    else       { anim[key] = to; animating--; draw(); }
+    return;
+  }
+
+  const opening = to > from;
+  tracks[key] = {
+    from, to,
+    // Only opening waits; closing follows the control immediately
+    start: performance.now() + (opening ? DRAWER_DELAY : 0),
+    dur:   opening ? DRAWER_OPEN : DRAWER_SHUT,
+    ease:  opening ? easeOutQuint : easeInOutQuad,
   };
-  animRAF[key] = requestAnimationFrame(step);
+  animating = Object.keys(tracks).length;
+  if (!tickRAF) tickRAF = requestAnimationFrame(tick);
+}
+
+// One ticker drives every drawer, so two panels moving at once still cost a
+// single redraw per frame.
+function tick(now) {
+  let running = false, changed = false;
+
+  for (const key in tracks) {
+    const t = tracks[key];
+    const e = (now - t.start) / t.dur;
+    if (e <= 0) { running = true; continue; }        // still holding before the slide
+    if (e >= 1) { anim[key] = t.to; delete tracks[key]; changed = true; continue; }
+    anim[key] = t.from + (t.to - t.from) * t.ease(e);
+    running = true; changed = true;
+  }
+
+  animating = Object.keys(tracks).length;
+  if (changed) draw();                               // nothing to redraw during the hold
+  tickRAF = running ? requestAnimationFrame(tick) : null;
 }
 
 // A square mark (a monogram, say) needs a deeper band than a wide lockup.
@@ -2000,6 +2026,18 @@ function drawBgStickers() {
   });
 }
 
+// Resizing a canvas clears and reallocates it, and writing an identical style
+// still costs a layout pass — so during a slide only real changes are applied.
+function setCanvasSize(canvas, logicalW, logicalH) {
+  const w = Math.round(logicalW * CANVAS_SCALE), h = Math.round(logicalH * CANVAS_SCALE);
+  if (canvas.width !== w)  canvas.width  = w;
+  if (canvas.height !== h) canvas.height = h;
+}
+
+function setShellMaxWidth(shell, value) {
+  if (shell.style.maxWidth !== value) shell.style.maxWidth = value;
+}
+
 // ── Main draw ─────────────────────────────────────────────────────────────────
 function draw(target) {
   const canvas = target || document.getElementById('sticker');
@@ -2019,14 +2057,12 @@ function draw(target) {
     if (currentFormat === 'simple2') {
       const logicalW = 200 + QR_ZONE_W2 * qp;
       const logicalH = 140 + retailBandH() * rp;
-      canvas.width  = Math.round(logicalW * CANVAS_SCALE);
-      canvas.height = Math.round(logicalH * CANVAS_SCALE);
-      shell.style.maxWidth = Math.round(logicalW * 1.8) + 'px';
+      setCanvasSize(canvas, logicalW, logicalH);
+      setShellMaxWidth(shell, Math.round(logicalW * 1.8) + 'px');
     } else {
       const baseW = (getStatDisplay() === 'carat' ? 260 : 460) + RETAIL_ZONE_W * rp;
-      canvas.width  = Math.round((baseW + QR_ZONE_W * qp) * CANVAS_SCALE);
-      canvas.height = 84 * CANVAS_SCALE;
-      shell.style.maxWidth = '';
+      setCanvasSize(canvas, baseW + QR_ZONE_W * qp, 84);
+      setShellMaxWidth(shell, '');
     }
   }
 
@@ -2047,7 +2083,7 @@ function draw(target) {
 
   // While a drawer is sliding the canvas is already being resized every frame —
   // the FLIP resize is only for discrete changes (format, stat mode, theme).
-  if (isLive && window.Motion && !animating) animateShellResize(shell, prevW, prevH);
+  if (isLive && window.Motion && !animating && !REDUCED_MOTION) animateShellResize(shell, prevW, prevH);
 }
 
 // Smoothly grows/shrinks the preview shell (FLIP-style) whenever a control change
