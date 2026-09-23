@@ -34,8 +34,10 @@ automatically.
 
 | Partner | id | Artwork |
 | --- | --- | --- |
-| Signet Jewelers | `signet` | drop in `signet.svg` / `signet.png` |
-| Jared | `jared` | drop in `jared.png` |
+| Signet Jewelers | `signet` | `signet.png` (white, 600x600) |
+| Jared | `jared` | `jared.png` (white, 600x600) |
 
-Until a file is present the sticker and picker typeset the wordmark instead, so
-layouts can be reviewed without placeholder art.
+Both files are centred on a square canvas with wide transparent margins; the
+app crops to the mark on load, so they render at the same visual weight as the
+GIA logo. Until a file is present the sticker and picker typeset the wordmark
+instead, so layouts can be reviewed without placeholder art.

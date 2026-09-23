@@ -1921,7 +1921,8 @@ function drawSimple2(ctx, W, H, v, T, transp) {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, cardW, bandH); ctx.clip();
     ctx.globalAlpha = contentFade(rp);
-    drawRetailerMark(ctx, cardW / 2, bandH - bandFull / 2, cardW - PAD * 4, bandFull - 12, T);
+    const markW = Math.min(cardW - PAD * 4, 88);
+    drawRetailerMark(ctx, cardW / 2, bandH - bandFull / 2, markW, bandFull - 12, T);
     ctx.restore();
     hline(ctx, PAD, cardW - PAD, bandH, T.divider);
   }
