@@ -1,4 +1,4 @@
-# GEM Story by GIA
+# GEM Studio by GIA
 
 A social brand activation tool for GIA. Think Strava stories, but for diamonds.
 
@@ -6,7 +6,7 @@ A social brand activation tool for GIA. Think Strava stories, but for diamonds.
 
 When someone gets engaged, the ring photo is one of the most shared moments on social media. Right now, GIA's name never appears in that moment.
 
-GEM Story changes that. It lets anyone generate a small, elegant sticker showing their diamond's stats and drop it on any photo or Instagram story. Like a Strava activity card, but for the most important jewelry purchase of someone's life.
+GEM Studio changes that. It lets anyone generate a small, elegant sticker showing their diamond's stats and drop it on any photo or Instagram story. Like a Strava activity card, but for the most important jewelry purchase of someone's life.
 
 ## Two Paths
 
@@ -41,7 +41,6 @@ Single-page sticker generator with:
 - Jewelry stories: expand beyond a single stone to the full piece
 - AI ring scan: computer vision estimates specs from a photo
 - GIA Report Check integration: verify and auto-fill from a real report
-- Retailer co-branding: embedded in purchase confirmation emails (Blue Nile, Brilliant Earth)
 
 ## Run Locally
 
