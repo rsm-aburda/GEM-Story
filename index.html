@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GEM Studio by GIA</title>
+  <title>GEM Sticker by GIA</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -734,6 +734,65 @@
       color: #e0b8d4;
     }
 
+    /* Cross-link to GEM Studio, the signed-in asset library */
+    .btn-studio {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(201,162,75,0.35);
+      background: linear-gradient(135deg, rgba(201,162,75,0.10), rgba(201,162,75,0.02));
+      color: var(--gold-lt);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-family: 'Georgia', serif;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .btn-studio:hover { border-color: var(--gold); background: rgba(201,162,75,0.14); color: var(--ivory); }
+    .btn-studio small {
+      display: block;
+      font-size: 8px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-top: 3px;
+      text-transform: none;
+      font-style: italic;
+    }
+    .btn-studio .arrow { font-size: 14px; transition: transform 0.2s; }
+    .btn-studio:hover .arrow { transform: translateX(3px); }
+
+    .hero-studio-link {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .hero-studio-link b { color: var(--gold); font-weight: normal; letter-spacing: 1.5px; text-transform: uppercase; font-size: 10px; }
+    .hero-studio-link:hover, .hero-studio-link:hover b { color: var(--gold-lt); }
+
+    /* ── EMBED MODE (?embed=1) ── compact widget shown inside a partner-site iframe */
+    body.embed #landing,
+    body.embed header,
+    body.embed .stone-section,
+    body.embed .embed-hide { display: none !important; }
+    body.embed #app { transition: none; }
+    body.embed .main { flex-direction: column; }
+    body.embed .preview-panel { order: -1; padding: 22px 16px 10px; min-height: auto; }
+    body.embed .form-panel { width: auto; max-height: none; border-right: none; border-bottom: none; padding: 16px 18px 20px; gap: 14px; }
+    .embed-foot { display: none; }
+    body.embed .embed-foot {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+      padding-top: 4px;
+    }
+    body.embed .embed-foot img { height: 10px; opacity: 0.7; }
+
     .paste-toast {
       position: fixed;
       bottom: 110px;
@@ -862,7 +921,7 @@
     <img src="assets/GIA logo horizontal white.svg" height="16" alt="GIA"
       onerror="this.style.display='none'"
       style="opacity:0.7;" />
-    <div class="landing-logo-text" style="color:var(--ivory);">GEM Studio</div>
+    <div class="landing-logo-text" style="color:var(--ivory);">GEM Sticker</div>
   </div>
 
   <!-- Carousel -->
@@ -906,6 +965,8 @@
       </button>
     </div>
 
+    <a class="hero-studio-link" href="studio.html">Jeweler or brand? Explore <b>GEM Studio</b> &rarr;</a>
+
   </div>
 
 </div>
@@ -916,7 +977,7 @@
   <header>
     <div class="header-left">
       <div>
-        <div class="logo-text">GEM Studio</div>
+        <div class="logo-text">GEM Sticker</div>
         <div class="logo-sub">
           by
           <img src="assets/GIA logo horizontal white.svg" height="13" alt="GIA"
@@ -1040,9 +1101,24 @@
 
       <button class="btn-blush" onclick="shareCard()">Share Sticker</button>
 
-      <button class="btn-ghost" onclick="resetToLanding()">
+      <a class="btn-studio" href="studio.html" target="_top">
+        <span>Check out GEM Studio<small>GIA marketing assets for jewelers &amp; brands</small></span>
+        <span class="arrow">&rarr;</span>
+      </a>
+
+      <a class="btn-studio embed-hide" href="embed.html">
+        <span>Embed GEM Sticker<small>Add a sticker button to any website</small></span>
+        <span class="arrow">&lt;/&gt;</span>
+      </a>
+
+      <button class="btn-ghost embed-hide" onclick="resetToLanding()">
         Look up another stone
       </button>
+
+      <div class="embed-foot">
+        GEM Sticker by
+        <img src="assets/GIA logo horizontal white.svg" alt="GIA" onerror="this.style.display='none'" />
+      </div>
 
     </div>
 
@@ -1707,7 +1783,7 @@ function getExportCanvas() {
 
 function downloadPNG() {
   if (!currentData) return;
-  const fn = `gemstudio-${currentData.carat}ct-${currentData.color}-${currentData.clarity}.png`;
+  const fn = `gemsticker-${currentData.carat}ct-${currentData.color}-${currentData.clarity}.png`;
   const c = getExportCanvas();
   try {
     const a = document.createElement('a');
@@ -1802,13 +1878,13 @@ async function addToInstagramStory() {
 
 async function shareCard() {
   getExportCanvas().toBlob(async blob => {
-    const file = new File([blob], 'gemstudio.png', {type:'image/png'});
+    const file = new File([blob], 'gemsticker.png', {type:'image/png'});
     if (navigator.share && navigator.canShare({files:[file]})) {
-      try { await navigator.share({files:[file], title:'GEM Studio'}); return; }
+      try { await navigator.share({files:[file], title:'GEM Sticker'}); return; }
       catch(e) { if (e.name === 'AbortError') return; }
     }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'gemstudio.png';
+    a.href = URL.createObjectURL(blob); a.download = 'gemsticker.png';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
@@ -1867,6 +1943,22 @@ async function shareCard() {
 
   render();
   resetTimer();
+})();
+
+// ── Deep link & embed ─────────────────────────────────────────────────────────
+// index.html?report=NUM (or #report=NUM) skips the landing and opens that
+// report's sticker; adding embed=1 renders the compact widget used by embed.js.
+(function() {
+  const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+  const report = (params.get('report') || '').replace(/\D/g, '');
+  if (params.get('embed') === '1') document.body.classList.add('embed');
+  if (!report) return;
+  document.getElementById('heroInput').value = report;
+  const data = Object.assign({}, DEMO_REPORTS[report] || {
+    carat:'2.10', cut:'Excellent', color:'D', clarity:'VS1', shape:'oval', origin:'Natural',
+  }, { report });
+  document.getElementById('landing').style.display = 'none';
+  revealApp(data);
 })();
 </script>
 </body>
