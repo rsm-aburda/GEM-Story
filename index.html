@@ -1073,13 +1073,13 @@
       <div class="toggle-row">
         <span class="toggle-label">Transparent Background</span>
         <label class="toggle">
-          <input type="checkbox" id="transparentToggle" onchange="onTransparentToggle()" />
+          <input type="checkbox" id="transparentToggle" checked onchange="onTransparentToggle()" />
           <div class="toggle-track"></div>
           <div class="toggle-thumb"></div>
         </label>
       </div>
 
-      <div class="toggle-row" id="glassRow" style="display:none">
+      <div class="toggle-row" id="glassRow">
         <span class="toggle-label">Glass Backdrop</span>
         <label class="toggle">
           <input type="checkbox" id="glassToggle" onchange="onGlassToggle()" />
@@ -1126,7 +1126,7 @@
     <div class="preview-panel">
       <div class="preview-wrap">
         <div class="preview-hint">Live Preview</div>
-        <div class="canvas-shell solid-bg" id="canvasShell">
+        <div class="canvas-shell" id="canvasShell">
           <canvas id="sticker" width="920" height="168"></canvas>
         </div>
       </div>
@@ -1141,7 +1141,7 @@
 // ── State ─────────────────────────────────────────────────────────────────────
 let currentTheme  = 'dark';
 let currentFormat = 'banner';
-let isTransparent = false;
+let isTransparent = true;
 let isGlass       = false;
 let showQR        = false;
 let currentData   = null;
