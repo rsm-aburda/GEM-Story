@@ -541,24 +541,6 @@
 
     .empty { grid-column: 1 / -1; text-align: center; padding: 50px 0; color: var(--muted); font-style: italic; }
 
-    /* Bulk sticker panel */
-    .bulk {
-      margin-top: 40px;
-      display: grid; grid-template-columns: 1fr 1.1fr; gap: 28px; align-items: center;
-      background: var(--card); border: 1px solid var(--stroke-soft); border-radius: 18px; padding: 28px;
-    }
-    .bulk h3 { font-size: 20px; margin: 10px 0 8px; }
-    .bulk p { font-size: 13.5px; color: var(--body); }
-    .bulk textarea {
-      width: 100%; min-height: 108px; resize: vertical;
-      background: var(--bg); border: 1px solid var(--stroke); border-radius: 10px;
-      color: var(--ivory); font-family: 'Georgia', serif; font-size: 14px; letter-spacing: 1px;
-      padding: 12px 14px; outline: none;
-    }
-    .bulk textarea:focus { border-color: var(--gold); }
-    .bulk .row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
-    .bulk .row span { font-size: 11px; color: var(--muted); font-style: italic; }
-
     .toast {
       position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
       background: var(--card); border: 1px solid var(--gold); border-radius: 10px;
@@ -579,7 +561,6 @@
       .feature { grid-template-columns: 1fr; }
       .feature-art { height: 230px; }
       .feature-art .reel { right: 50%; transform: translate(50%, -50%); }
-      .bulk { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) { .demo-flag { display: none; } .feature-copy { padding: 24px; } .feature-copy h2 { font-size: 24px; } }
 
@@ -872,7 +853,7 @@
         </div>
         <div class="kind rv" style="--i:3">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 6-7 12-7-12z"/><path d="M5 9h14"/></svg></div>
-          <h4>Stickers</h4><p>GEM Sticker, in bulk</p>
+          <h4>GEM Sticker</h4><p>Any report, one sticker</p>
         </div>
       </div>
     </div>
@@ -1013,7 +994,6 @@
 
     <div class="side-group nav-extra">
       <div class="side-label">Tools</div>
-      <button class="side-item" onclick="document.getElementById('bulk').scrollIntoView({behavior:'smooth'})">Bulk stickers</button>
       <a class="side-item" href="index.html" style="text-decoration:none;">GEM Sticker &nearr;</a>
       <button class="side-item" onclick="toast('Your downloads will appear here.')">My downloads</button>
     </div>
@@ -1067,21 +1047,6 @@
     </div>
 
     <div class="assets" id="assets"></div>
-
-    <div class="bulk" id="bulk">
-      <div>
-        <div class="eyebrow">Tool &middot; Bulk stickers</div>
-        <h3>A GEM Sticker for every stone in your case</h3>
-        <p>Paste GIA report numbers, one per line. Each becomes a verified sticker in your chosen format and theme, ready for listings and posts.</p>
-      </div>
-      <div>
-        <textarea id="bulkInput" placeholder="6495581397&#10;2141438167&#10;&hellip;"></textarea>
-        <div class="row">
-          <span id="bulkCount">0 report numbers</span>
-          <button class="btn btn-gold btn-sm" onclick="bulkGo()">Generate stickers</button>
-        </div>
-      </div>
-    </div>
   </main>
 </div>
 
@@ -1268,21 +1233,6 @@ const revealer = new IntersectionObserver(entries => entries.forEach(e => {
   revealer.unobserve(e.target);
 }), { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
 document.querySelectorAll('.rv, #pubGrid').forEach(el => revealer.observe(el));
-
-// ── Bulk stickers ─────────────────────────────────────────────────────────────
-function bulkNumbers() {
-  return document.getElementById('bulkInput').value.split(/[\s,]+/).filter(s => /^\d{4,12}$/.test(s));
-}
-document.getElementById('bulkInput').addEventListener('input', () => {
-  const n = bulkNumbers().length;
-  document.getElementById('bulkCount').textContent = n + (n === 1 ? ' report number' : ' report numbers');
-});
-function bulkGo() {
-  const nums = bulkNumbers();
-  if (!nums.length) { toast('Paste at least one GIA report number.'); return; }
-  if (nums.length === 1) { location.href = 'index.html#report=' + nums[0]; return; }
-  toast(nums.length + ' stickers would be generated and zipped for download.');
-}
 
 // ── Views ─────────────────────────────────────────────────────────────────────
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;

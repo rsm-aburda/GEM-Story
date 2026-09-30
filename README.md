@@ -47,13 +47,13 @@ Add `data-gem-theme="light"` for light pages. Clicking the button opens the GEM 
 
 ### Sign-up emails
 
-The early-access form posts JSON to `SIGNUP_ENDPOINT` in `studio.html`. It's empty for now, so sign-ups only save in the visitor's own browser. Set it to a real form endpoint to collect emails.
+In this demo, the early-access form only saves sign-ups in the visitor's own browser. The live version will collect them; point `SIGNUP_ENDPOINT` in `studio.html` at the real form endpoint.
 
 ## Roadmap
 
 1. **Report Check button (first release).** A GEM Sticker button on GIA Report Check opens the mini widget pre-filled with the report being viewed. The embed is the prototype for this.
 2. **Every report type.** Each report shows its own fields: diamonds (4Cs, natural or lab-grown), colored stones (species, origin), pearls, and so on. Field mapping still to be defined per report type.
-3. **GEM Studio.** Sign-in with a GIA account, a real asset library, bulk stickers from a list of report numbers, seasonal campaign kits.
+3. **GEM Studio.** Sign-in with a GIA account, a real asset library, seasonal campaign kits.
 4. Later: full jewelry pieces, AI ring scan.
 
 ## Guardrails
