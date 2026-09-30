@@ -1,46 +1,60 @@
-# GEM Studio by GIA
+# GEM Sticker & GEM Studio by GIA
 
-A social brand activation tool for GIA. Think Strava stories, but for diamonds.
+A social brand activation for GIA, in two parts:
+
+- **GEM Sticker**: enter a GIA report number and get a verified sticker (with an optional QR code) to drop on a photo or story. Open to anyone, no sign-in.
+- **GEM Studio**: a signed-in library of GIA marketing assets (motion graphics, social templates, 4Cs education) for jewelers and small brands. Working name for the Retailer Support surface.
+
+GEM Sticker is for the stone. GEM Studio is for the storefront.
 
 ## The Idea
 
 When someone gets engaged, the ring photo is one of the most shared moments on social media. Right now, GIA's name never appears in that moment.
 
-GEM Studio changes that. It lets anyone generate a small, elegant sticker showing their diamond's stats and drop it on any photo or Instagram story. Like a Strava activity card, but for the most important jewelry purchase of someone's life.
+GEM Sticker changes that. Think of a Strava activity card, but for the most important jewelry purchase of someone's life. GEM Studio gives the jewelers who sell GIA-graded stones the same polish for their own channels.
 
-## Two Paths
-
-**GIA-verified:** Enter a real GIA report number to get a "Verified by GIA" sticker with the official seal.
-
-**Self-reported:** No report number needed. Stats show without the GIA mark.
-
-The goal is broad reach first. Not everyone has a GIA certificate, but everyone wants to share their ring.
-
-## Current Prototype (v1.7)
+## Live Prototype
 
 Live at: [rsm-aburda.github.io/GEM-Story](https://rsm-aburda.github.io/GEM-Story)
 
-Single-page sticker generator with:
+| Page | What it is |
+|---|---|
+| `index.html` | GEM Sticker: report lookup, sticker builder, copy/share |
+| `studio.html` | GEM Studio public landing, library preview, demo signed-in view (`studio.html#studio`) |
+| `embed.html` | Embed docs and live demo on a sample product page |
+| `embed.js` | Drop-in script that turns any `data-gem-sticker` element into a GEM Sticker button |
 
-- Landing screen with GIA report number lookup and carousel of ring examples
-- Two sticker formats: **Simple 1** (horizontal strip) and **Simple 2** (stacked card)
+### GEM Sticker today
+
+- Landing screen with report number lookup and ring carousel
+- Two formats: **Banner** (horizontal strip) and **Card** (stacked)
 - Three themes: Dark, Light, Blush
-- Stat display toggle: All 4Cs or Carat Only
-- Transparent background export with optional glass backdrop
-- Copy to clipboard or share directly from the browser
-- Preloaded demo reports for quick demos (1234, 5678, 1111)
+- All 4Cs or Carat Only, optional QR code back to Report Check
+- Transparent background with optional glass backdrop
+- Copy to clipboard or share from the browser
+- Links to GEM Studio and the embed from under Share Sticker
+- Deep link: `index.html?report=6495581397` skips the landing
+- Widget mode: `index.html?embed=1&report=…` is the compact version used by the embed
 
-## Sticker Design
+### Embed
 
-**Simple 1 (horizontal strip):** NATURAL/LAB-GROWN label + VERIFIED BY + GIA logo on the left, stone stats on the right. One clean strip meant to overlay on a photo or story.
+```html
+<script src="https://rsm-aburda.github.io/GEM-Story/embed.js" defer></script>
+<div data-gem-sticker="6495581397"></div>
+```
 
-**Simple 2 (stacked card):** Origin at top, large carat weight, 3-column stats grid, VERIFIED BY + GIA logo at the bottom.
+Add `data-gem-theme="light"` for light pages. Clicking the button opens the GEM Sticker widget in an overlay. The demo uses sample report 6495581397.
 
-## Vision
+## Roadmap
 
-- Jewelry stories: expand beyond a single stone to the full piece
-- AI ring scan: computer vision estimates specs from a photo
-- GIA Report Check integration: verify and auto-fill from a real report
+1. **Report Check button (first release).** A GEM Sticker button on GIA Report Check opens the mini widget pre-filled with the report being viewed. The embed is the prototype for this.
+2. **Every report type.** Each report shows its own fields: diamonds (4Cs, natural or lab-grown), colored stones (species, origin), pearls, and so on. Field mapping still to be defined per report type.
+3. **GEM Studio.** Sign-in with a GIA account, a real asset library, bulk stickers from a list of report numbers, seasonal campaign kits.
+4. Later: full jewelry pieces, AI ring scan.
+
+## Guardrails
+
+GIA's mark never sits beside a retailer's logo. Studio assets explain GIA reports and aren't an endorsement of any retailer, brand or product.
 
 ## Run Locally
 
@@ -56,4 +70,4 @@ Then open `http://localhost:8000`.
 
 ## Status
 
-Prototype. Not a product yet. A brand activation initiative for the GIA product team.
+Prototype. Not a product yet. Demo data only; nothing is looked up or stored.

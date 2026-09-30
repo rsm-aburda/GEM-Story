@@ -1157,12 +1157,13 @@ document.getElementById('q').addEventListener('input', renderAssets);
 
 // ── Public library preview (landing) ─────────────────────────────────────────
 // Tile shape per slot, so the grid reads like an editorial spread, not a table.
-const PUB_LAYOUT = ['tall', 'wide', '', '', 'tall', '', 'wide', '', ''];
+// Eight slots that pack a 4-column grid into three full rows.
+const PUB_LAYOUT = ['tall', 'wide', '', '', 'tall', '', 'wide', ''];
 const PUB_TAG = { motion:'Motion', social:'Social', education:'Education', campaign:'Campaign', guidelines:'Guide' };
 let pubCat = 'all';
 
 function renderPublic() {
-  const list = ASSETS.filter(a => pubCat === 'all' || a.cat === pubCat).slice(0, 9);
+  const list = ASSETS.filter(a => pubCat === 'all' || a.cat === pubCat).slice(0, 8);
   document.getElementById('pubGrid').innerHTML = list.map((a, i) => `
     <div class="pub ${pubCat === 'all' ? PUB_LAYOUT[i] || '' : (i === 0 ? 'wide' : '')}" style="animation-delay:${i * 45}ms" onclick="enterStudio()">
       ${thumbHTML(a)}
