@@ -20,7 +20,7 @@ Live at: [rsm-aburda.github.io/GEM-Story](https://rsm-aburda.github.io/GEM-Story
 | Page | What it is |
 |---|---|
 | `index.html` | GEM Sticker: report lookup, sticker builder, copy/share |
-| `studio.html` | GEM Studio public landing, library preview, demo signed-in view (`studio.html#studio`) |
+| `studio.html` | GEM Studio (Retailer Support by GIA): a digital asset library. Public landing with library preview and early-access sign-up, plus a demo signed-in view (`studio.html#studio`) with 4Cs, motion, social, campaign and guideline collections and a detail panel per asset (version, usage rights, expiry, tags) |
 | `embed.html` | Embed docs and live demo on a sample product page |
 | `embed.js` | Drop-in script that turns any `data-gem-sticker` element into a GEM Sticker button |
 
@@ -44,6 +44,10 @@ Live at: [rsm-aburda.github.io/GEM-Story](https://rsm-aburda.github.io/GEM-Story
 ```
 
 Add `data-gem-theme="light"` for light pages. Clicking the button opens the GEM Sticker widget in an overlay. The demo uses sample report 6495581397.
+
+### Sign-up emails
+
+The early-access form posts JSON to `SIGNUP_ENDPOINT` in `studio.html`. It's empty for now, so sign-ups only save in the visitor's own browser. Set it to a real form endpoint to collect emails.
 
 ## Roadmap
 
