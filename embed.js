@@ -1,13 +1,14 @@
 /*
- * GEM Sticker embed — drop-in button for any website.
+ * GEM Sticker button for GIA Report Check.
  *
  *   <script src="https://rsm-aburda.github.io/GEM-Story/embed.js" defer></script>
  *   <div data-gem-sticker="6495581397"></div>
  *
- * Any element with data-gem-sticker becomes a button (or, if it already has
- * content, is wired up as-is). Clicking opens the compact GEM Sticker widget
- * for that report in an overlay, where the viewer can copy or share it.
- * Optional: data-gem-theme="light" for a light button on light pages.
+ * Report Check renders the element with the report being viewed. It becomes a
+ * button (or, if it already has content, is wired up as-is). Clicking opens the
+ * compact GEM Sticker widget for that report in an overlay, where the viewer
+ * can customize, copy or share it.
+ * Optional: data-gem-theme="light" for a light button.
  */
 (function () {
   if (window.__gemStickerEmbed) return;
@@ -20,10 +21,10 @@
   var css = '' +
     '.gems-btn{display:inline-flex;align-items:center;gap:10px;padding:11px 18px 11px 14px;border-radius:10px;' +
     'font:700 11px/1 Georgia,serif;letter-spacing:1.8px;text-transform:uppercase;cursor:pointer;' +
-    'background:#17130D;color:#E4C77F;border:1px solid rgba(201,162,75,.55);transition:transform .15s,border-color .2s,box-shadow .2s}' +
-    '.gems-btn:hover{border-color:#C9A24B;box-shadow:0 6px 20px rgba(201,162,75,.18);transform:translateY(-1px)}' +
+    'background:transparent;color:#1a1a1a;border:1.5px solid #C9A24B;transition:transform .15s,border-color .2s,box-shadow .2s}' +
+    '.gems-btn:hover{border-color:#B08A36;box-shadow:0 6px 20px rgba(201,162,75,.18);transform:translateY(-1px)}' +
     '.gems-btn.light{background:#F7F2E9;color:#7a5c12;border-color:rgba(122,92,18,.4)}' +
-    '.gems-btn svg{width:16px;height:16px;flex-shrink:0}' +
+    '.gems-btn svg{width:16px;height:16px;flex-shrink:0;color:#C9A24B}' +
     '.gems-btn small{display:block;font:italic 400 9px/1.2 Georgia,serif;letter-spacing:.5px;text-transform:none;opacity:.7;margin-top:3px}' +
     '.gems-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(8,6,4,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);' +
     'display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .25s}' +
@@ -49,7 +50,7 @@
     ov.innerHTML = '<div class="gems-box" role="dialog" aria-label="GEM Sticker">' +
       '<button class="gems-x" aria-label="Close">&times;</button>' +
       '<iframe allow="clipboard-write; web-share" title="GEM Sticker" src="' +
-      BASE + 'index.html?embed=1&report=' + encodeURIComponent(report) + '"></iframe></div>';
+      BASE + 'sticker.html?embed=1&report=' + encodeURIComponent(report) + '"></iframe></div>';
 
     function close() {
       ov.classList.remove('open');

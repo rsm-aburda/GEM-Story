@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEM Sticker by GIA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── DESIGN TOKENS ───────────────────────────────────────────────────── */
+    :root {
+      --bg:      #17130D;
+      --card:    #1F1810;
+      --stroke:  #4A3D22;
+      --gold:    #C9A24B;
+      --gold-lt: #E4C77F;
+      --ivory:   #F3EAD9;
+      --body:    #D8D0C0;
+      --muted:   #9A8F79;
+    }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: var(--bg);
+      color: var(--ivory);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── LANDING SCREEN ───────────────────────────────────────────────────── */
+    #landing {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 50% 60%, rgba(201,162,75,0.08) 0%, transparent 65%),
+        radial-gradient(ellipse at 20% 20%, rgba(180,120,60,0.05) 0%, transparent 50%),
+        var(--bg);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    #landing.exit {
+      opacity: 0;
+      transform: translateY(-28px);
+      pointer-events: none;
+    }
+
+    /* Photo slideshow */
+    #landingBg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 2s ease;
+    }
+    .slide.active { opacity: 1; }
+
+    /* Dark overlay — sits above photos, below everything else */
+    #landingOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse at 50% 60%, rgba(201,162,75,0.07) 0%, transparent 65%),
+        radial-gradient(ellipse at 20% 20%, rgba(180,120,60,0.04) 0%, transparent 50%),
+        linear-gradient(160deg, rgba(23,19,13,0.93) 0%, rgba(23,19,13,0.88) 40%, rgba(23,19,13,0.93) 100%);
+    }
+
+    /* Background sticker canvases */
+    .bg-sticker {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.09;
+      filter: blur(0.8px);
+      z-index: 2;
+    }
+    #bgS1 { bottom: 18%; left: 4%;  transform: rotate(-4deg); }
+    #bgS2 { top:    14%; right: 5%; transform: rotate(3deg);  }
+    #bgS3 { top:    58%; right: 9%; transform: rotate(-2deg); }
+    #bgS4 { bottom: 10%; right: 22%; transform: rotate(2deg); }
+
+    /* Landing logo */
+    .landing-logo {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.6;
+      z-index: 3;
+    }
+    .landing-logo-text {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    /* Hero content */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .hero-gem {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.8;
+    }
+
+    .hero-title {
+      font-size: clamp(32px, 8vw, 52px);
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--ivory);
+      line-height: 1.1;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: var(--body);
+      letter-spacing: 0.5px;
+      line-height: 1.6;
+    }
+
+    .hero-input-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .hero-input {
+      width: 100%;
+      font-size: 18px;
+      padding: 16px 20px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(212,175,106,0.25);
+      border-radius: 12px;
+      color: #f0ece0;
+      font-family: 'Georgia', serif;
+      letter-spacing: 2px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      text-align: center;
+      -webkit-appearance: none;
+    }
+    .hero-input:focus {
+      border-color: #d4af6a;
+      background: rgba(212,175,106,0.04);
+      box-shadow: 0 0 0 3px rgba(212,175,106,0.08);
+    }
+    .hero-input::placeholder { color: #444; letter-spacing: 1px; }
+
+    .hero-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 12px;
+      border: none;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, #d4af6a, #b8922f);
+      color: #0a0a0a;
+      font-weight: 700;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .hero-btn:hover  { opacity: 0.9; transform: translateY(-1px); }
+    .hero-btn:active { transform: scale(0.98); }
+
+    .hero-hint {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: #666;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .hero-hint span {
+      color: #ccc;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    .hero-hint span:hover { color: #d4af6a; border-color: rgba(212,175,106,0.4); background: rgba(212,175,106,0.08); }
+
+    /* ── PAGE LOAD ANIMATIONS ─────────────────────────────────────────────── */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-1 { animation: slideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.05s both; }
+    .anim-2 { animation: slideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.2s  both; }
+    .anim-3 { animation: slideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.35s both; }
+
+    /* ── CAROUSEL ──────────────────────────────────────────────────────────── */
+    .carousel-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      height: 280px;
+      z-index: 3;
+    }
+
+    .carousel-track {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      position: relative;
+      height: 100%;
+    }
+
+    .c-card {
+      position: absolute;
+      width: 160px;
+      height: 240px;
+      border-radius: 14px;
+      overflow: hidden;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .c-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 30%;
+      display: block;
+    }
+
+    /* Dark overlay on each card */
+    .c-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%);
+      transition: opacity 0.5s;
+    }
+
+    /* Center card */
+    .c-card.pos-center {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+      z-index: 3;
+      width: 180px;
+      height: 270px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    }
+    .c-card.pos-center::after { opacity: 0.5; }
+
+    /* Adjacent cards */
+    .c-card.pos-left1  { transform: translateX(-170px) scale(0.82); opacity: 0.55; z-index: 2; box-shadow: 0 0 0 1px var(--stroke); }
+    .c-card.pos-right1 { transform: translateX(170px)  scale(0.82); opacity: 0.55; z-index: 2; box-shadow: 0 0 0 1px var(--stroke); }
+
+    /* Far cards */
+    .c-card.pos-left2  { transform: translateX(-290px) scale(0.65); opacity: 0.35; z-index: 1; box-shadow: 0 0 0 1px var(--stroke); }
+    .c-card.pos-right2 { transform: translateX(290px)  scale(0.65); opacity: 0.35; z-index: 1; box-shadow: 0 0 0 1px var(--stroke); }
+
+    /* Hidden */
+    .c-card.pos-hidden { opacity: 0; pointer-events: none; z-index: 0; }
+
+    /* Mini sticker overlay on each card */
+    .c-sticker {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      right: 10px;
+      z-index: 2;
+      background: rgba(10,8,6,0.82);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1px solid rgba(212,175,106,0.15);
+      backdrop-filter: blur(4px);
+    }
+
+    .cs-logo {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      color: rgba(212,175,106,0.85);
+      font-weight: bold;
+      padding-right: 8px;
+      border-right: 1px solid rgba(212,175,106,0.2);
+      white-space: nowrap;
+    }
+
+    .cs-stats {
+      display: flex;
+      flex: 1;
+    }
+
+    .cs-stat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      padding: 0 4px;
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+    .cs-stat:last-child { border-right: none; }
+
+    .cs-val  { font-size: 10px; font-weight: bold; color: #f0ece0; letter-spacing: 0.3px; }
+    .cs-lbl  { font-size: 6px;  letter-spacing: 1px; text-transform: uppercase; color: #444; }
+
+    /* Glass variant */
+    .c-sticker.glass {
+      background: rgba(10,8,6,0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-color: rgba(212,175,106,0.25);
+    }
+
+    /* Blush variant */
+    .c-sticker.blush {
+      background: rgba(22,11,15,0.85);
+      border-color: rgba(232,160,176,0.2);
+    }
+    .c-sticker.blush .cs-logo { color: rgba(232,160,176,0.85); }
+    .c-sticker.blush .cs-stat { border-color: rgba(232,160,176,0.1); }
+
+    /* Stacked (Card) variant */
+    .c-sticker.stacked {
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 10px;
+      text-align: center;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+    }
+    .c-sticker.stacked .cs-origin {
+      font-size: 7px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(212,175,106,0.7);
+    }
+    .c-sticker.stacked .cs-carat {
+      font-size: 18px;
+      font-weight: bold;
+      color: #f0ece0;
+      line-height: 1;
+    }
+    .c-sticker.stacked .cs-carat-lbl {
+      font-size: 6px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #444;
+      margin-top: -2px;
+    }
+    .c-sticker.stacked .cs-divider-h {
+      width: 100%;
+      height: 1px;
+      background: rgba(212,175,106,0.12);
+    }
+    .c-sticker.stacked .cs-stats {
+      width: 100%;
+    }
+    .c-sticker.stacked .cs-stat {
+      border-right: 1px solid rgba(255,255,255,0.06);
+      padding: 2px 4px;
+    }
+    .c-sticker.stacked .cs-gia {
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: rgba(212,175,106,0.6);
+    }
+
+    /* Stacked glass combo */
+    .c-sticker.stacked.glass {
+      background: rgba(10,8,6,0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Nav arrows */
+    .c-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #888;
+      font-size: 14px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .c-arrow:hover { background: rgba(212,175,106,0.15); color: #d4af6a; border-color: rgba(212,175,106,0.3); }
+    .c-arrow.left  { left: 0; }
+    .c-arrow.right { right: 0; }
+
+    /* Dots */
+    .c-dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      position: relative;
+      z-index: 3;
+    }
+    .c-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #333;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+    .c-dot.active { background: #d4af6a; width: 16px; border-radius: 2px; }
+
+    /* ── MAIN APP (hidden until lookup) ──────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      opacity: 0;
+      transition: opacity 0.4s ease 0.25s;
+      pointer-events: none;
+    }
+
+    #app.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* Header */
+    header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--stroke);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .logo-text { font-size: 16px; font-weight: 700; letter-spacing: 3px; color: var(--ivory); text-transform: uppercase; }
+    .logo-sub  { font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+
+    .verified-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(201,162,75,0.08);
+      border: 1px solid rgba(201,162,75,0.3);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .verified-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+
+    select option { background: var(--card); color: var(--ivory); }
+
+    .report-ref {
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    .report-ref:hover { color: var(--gold); }
+
+    /* Main layout */
+    .main {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    @media (min-width: 768px) {
+      .main { flex-direction: row; }
+    }
+
+    /* Form panel */
+    .form-panel {
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-bottom: 1px solid var(--stroke);
+      background: var(--bg);
+    }
+
+    @media (min-width: 768px) {
+      .form-panel {
+        width: 300px;
+        min-width: 260px;
+        border-bottom: none;
+        border-right: 1px solid var(--stroke);
+        overflow-y: auto;
+        max-height: calc(100vh - 58px);
+      }
+    }
+
+    .section-label { font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold); }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label  { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--body); }
+
+    input, select {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 8px;
+      color: var(--ivory);
+      font-size: 14px;
+      font-family: 'Georgia', serif;
+      padding: 10px 13px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+
+    /* Stone summary card */
+    .stone-card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 10px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stone-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stone-origin { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
+    .stone-shape  { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+
+    .stone-carat { font-size: 24px; font-weight: bold; color: var(--ivory); }
+
+    .stone-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stone-stat-val { font-size: 15px; font-weight: bold; color: var(--ivory); }
+    .stone-stat-lbl { font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+    .divider { border: none; border-top: 1px solid var(--stroke); }
+
+    /* Buttons */
+    .btn-row-sm { display: flex; gap: 6px; }
+
+    .theme-btn {
+      flex: 1;
+      padding: 9px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--stroke);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Georgia', serif;
+    }
+    .theme-btn:hover { border-color: #6B5838; color: var(--gold-lt); }
+    .theme-btn.active { border-color: var(--gold); color: var(--gold); background: #231B0A; }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+    .toggle-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--body); }
+    .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; inset: 0; background: #2E2315; border-radius: 24px; transition: background 0.2s; }
+    .toggle input:checked + .toggle-track { background: var(--gold); }
+    .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s; pointer-events: none; }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+    /* Stat display radio buttons */
+    .radio-row { display: flex; gap: 6px; }
+    .radio-opt {
+      flex: 1;
+      padding: 9px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--stroke);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Georgia', serif;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .radio-opt input[type=radio] { display: none; }
+    .radio-opt:has(input:checked) { border-color: var(--gold); color: var(--gold); background: #231B0A; }
+    .radio-opt:hover { border-color: #6B5838; color: var(--gold-lt); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: none;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, var(--gold), #A87D28);
+      color: var(--bg);
+      font-weight: 700;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .btn-row { display: flex; gap: 8px; }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--stroke);
+      background: var(--card);
+      color: var(--body);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: all 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-secondary.active-state { border-color: var(--gold); color: var(--gold); }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: color 0.15s;
+      text-align: center;
+      margin-top: 2px;
+    }
+    .btn-ghost:hover { color: var(--gold); }
+
+    .btn-blush {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(193,108,155,0.28);
+      background: rgba(193,108,155,0.05);
+      color: #c99ab8;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: all 0.2s;
+    }
+    .btn-blush:hover {
+      border-color: rgba(193,108,155,0.55);
+      background: rgba(193,108,155,0.1);
+      color: #e0b8d4;
+    }
+
+    /* Cross-link to GEM Studio, the signed-in asset library */
+    .btn-studio {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(201,162,75,0.35);
+      background: linear-gradient(135deg, rgba(201,162,75,0.10), rgba(201,162,75,0.02));
+      color: var(--gold-lt);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-family: 'Georgia', serif;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .btn-studio:hover { border-color: var(--gold); background: rgba(201,162,75,0.14); color: var(--ivory); }
+    .btn-studio small {
+      display: block;
+      font-size: 8px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-top: 3px;
+      text-transform: none;
+      font-style: italic;
+    }
+    .btn-studio .arrow { font-size: 14px; transition: transform 0.2s; }
+    .btn-studio:hover .arrow { transform: translateX(3px); }
+
+    .hero-studio-link {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .hero-studio-link b { color: var(--gold); font-weight: normal; letter-spacing: 1.5px; text-transform: uppercase; font-size: 10px; }
+    .hero-studio-link:hover, .hero-studio-link:hover b { color: var(--gold-lt); }
+
+    /* ── EMBED MODE (?embed=1) ── compact widget shown in the Report Check pop-up */
+    body.embed #landing,
+    body.embed header,
+    body.embed .stone-section,
+    body.embed .embed-hide { display: none !important; }
+    body.embed #app { transition: none; }
+    body.embed .main { flex-direction: column; }
+    body.embed .preview-panel { order: -1; padding: 22px 16px 10px; min-height: auto; }
+    body.embed .form-panel { width: auto; max-height: none; border-right: none; border-bottom: none; padding: 16px 18px 20px; gap: 14px; }
+    .embed-foot { display: none; }
+    body.embed .embed-foot {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+      padding-top: 4px;
+    }
+    body.embed .embed-foot img { height: 10px; opacity: 0.7; }
+
+    .paste-toast {
+      position: fixed;
+      bottom: 110px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--gold-lt);
+      text-align: center;
+      z-index: 9999;
+      font-family: 'Georgia', serif;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      animation: toastIn 0.25s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    /* Preview panel */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      background:
+        radial-gradient(60% 50% at 50% 50%,
+          rgba(201,162,75,0.16) 0%,
+          rgba(107,80,31,0.07) 45%,
+          rgba(23,19,13,0) 75%),
+        #17130D;
+      min-height: 260px;
+    }
+
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .canvas-shell {
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 1px var(--stroke);
+      background-image:
+        linear-gradient(45deg, #2A2010 25%, transparent 25%),
+        linear-gradient(-45deg, #2A2010 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2A2010 75%),
+        linear-gradient(-45deg, transparent 75%, #2A2010 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: var(--card);
+      max-width: 100%;
+      transition: box-shadow 0.3s;
+    }
+    .canvas-shell.solid-bg { background-image: none; background-color: var(--card); }
+
+    canvas { display: block; width: 100%; height: auto; }
+
+    .preview-hint {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.8;
+    }
+
+    /* ── MOBILE APP LAYOUT ───────────────────────────────────────────────────── */
+    @media (max-width: 767px) {
+      /* Sticker preview moves to top — stone card is redundant on mobile */
+      .stone-section { display: none; }
+
+      .preview-panel {
+        order: -1;
+        padding: 20px 16px 12px;
+        min-height: auto;
+        background: var(--bg);
+      }
+
+      .preview-wrap { gap: 10px; }
+    }
+
+    /* ── MOBILE CAROUSEL ─────────────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      /* Push content below landing logo */
+      #landing { padding-top: 56px; }
+
+      /* Shorter carousel wrap so hero copy fits on screen */
+      .carousel-wrap { height: 210px; }
+
+      /* Smaller base card on mobile */
+      .c-card { width: 115px; height: 172px; }
+
+      /* Slightly larger active card */
+      .c-card.pos-center {
+        width: 132px;
+        height: 196px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+      }
+
+      /* Tighter fan offsets so side cards peek without overflowing */
+      .c-card.pos-left1  { transform: translateX(-105px) scale(0.82); }
+      .c-card.pos-right1 { transform: translateX(105px)  scale(0.82); }
+      .c-card.pos-left2  { transform: translateX(-185px) scale(0.65); }
+      .c-card.pos-right2 { transform: translateX(185px)  scale(0.65); }
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- ── LANDING SCREEN ──────────────────────────────────────────────────────── -->
+<div id="landing">
+
+
+  <div class="landing-logo anim-1">
+    <img src="assets/GIA logo horizontal white.svg" height="16" alt="GIA"
+      onerror="this.style.display='none'"
+      style="opacity:0.7;" />
+    <div class="landing-logo-text" style="color:var(--ivory);">GEM Sticker</div>
+  </div>
+
+  <!-- Carousel -->
+  <div class="anim-2" style="display:flex;flex-direction:column;align-items:center;gap:12px;position:relative;z-index:3;width:100%;padding:0 8px;">
+    <div class="carousel-wrap">
+      <div class="carousel-track" id="cTrack">
+
+        <div class="c-card" data-idx="0"><img src="assets/Ring 1.png" alt="" /></div>
+        <div class="c-card" data-idx="1"><img src="assets/Ring 2.png" alt="" /></div>
+        <div class="c-card" data-idx="2"><img src="assets/ring 3.png" alt="" /></div>
+        <div class="c-card" data-idx="3"><img src="assets/ring 4.png" alt="" /></div>
+
+      </div>
+
+      <div class="c-arrow left"  onclick="carouselMove(-1)">&#8249;</div>
+      <div class="c-arrow right" onclick="carouselMove(1)">&#8250;</div>
+    </div>
+
+    <div class="c-dots" id="cDots">
+      <div class="c-dot active" onclick="carouselGo(0)"></div>
+      <div class="c-dot" onclick="carouselGo(1)"></div>
+      <div class="c-dot" onclick="carouselGo(2)"></div>
+      <div class="c-dot" onclick="carouselGo(3)"></div>
+    </div>
+  </div>
+
+  <div class="hero anim-3">
+    <div class="hero-gem">by GIA</div>
+    <div class="hero-title">Your Diamond,<br>Your Story.</div>
+    <div class="hero-sub">Enter your GIA report number to generate your verified story sticker.</div>
+
+    <div class="hero-input-wrap">
+      <input class="hero-input" id="heroInput" type="text"
+        placeholder="Report number"
+        maxlength="20"
+        onkeydown="if(event.key==='Enter') heroLookup()"
+        autocomplete="off"
+        inputmode="numeric" />
+      <button class="hero-btn" id="heroBtn" onclick="quickDemo('6495581397')">
+        Use Demo Report
+      </button>
+    </div>
+
+    <a class="hero-studio-link" href="index.html">Jeweler or brand? Explore <b>GEM Studio</b> &rarr;</a>
+
+  </div>
+
+</div>
+
+<!-- ── MAIN APP ─────────────────────────────────────────────────────────────── -->
+<div id="app">
+
+  <header>
+    <div class="header-left">
+      <div>
+        <div class="logo-text">GEM Sticker</div>
+        <div class="logo-sub">
+          by
+          <img src="assets/GIA logo horizontal white.svg" height="13" alt="GIA"
+            onerror="this.style.display='none'"
+            style="opacity:0.75;" />
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div class="verified-badge">
+        <div class="verified-dot"></div>
+        GIA Verified
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- Form panel -->
+    <div class="form-panel">
+
+      <!-- Stone summary — hidden on mobile, sticker preview takes its place -->
+      <div class="stone-section">
+        <div class="section-label">Your Stone</div>
+        <div class="stone-card">
+          <div class="stone-top">
+            <div class="stone-origin" id="appOrigin">Natural Diamond</div>
+            <div class="stone-shape"  id="appShape">Round Brilliant</div>
+          </div>
+          <div class="stone-carat" id="appCarat">1.01 ct</div>
+          <div class="stone-stats">
+            <div>
+              <div class="stone-stat-val" id="appCut">Excellent</div>
+              <div class="stone-stat-lbl">Cut</div>
+            </div>
+            <div>
+              <div class="stone-stat-val" id="appColor">F</div>
+              <div class="stone-stat-lbl">Color</div>
+            </div>
+            <div>
+              <div class="stone-stat-val" id="appClarity">SI1</div>
+              <div class="stone-stat-lbl">Clarity</div>
+            </div>
+          </div>
+        </div>
+        <hr class="divider" />
+      </div>
+      <div class="section-label">Personalize</div>
+
+      <div class="field">
+        <label>Show Stats</label>
+        <div class="radio-row">
+          <label class="radio-opt">
+            <input type="radio" name="statDisplay" value="4cs" checked onchange="draw()" />
+            All 4Cs
+          </label>
+          <label class="radio-opt">
+            <input type="radio" name="statDisplay" value="carat" onchange="draw()" />
+            Carat Only
+          </label>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">QR Code</span>
+        <label class="toggle">
+          <input type="checkbox" id="qrToggle" onchange="onQRToggle()" />
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <hr class="divider" />
+      <div class="section-label">Style</div>
+
+      <div class="field">
+        <label>Format</label>
+        <div class="btn-row-sm">
+          <button class="theme-btn fmt-btn active" onclick="setFormat('banner',this)">Banner</button>
+          <button class="theme-btn fmt-btn"        onclick="setFormat('card',this)">Card</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Theme</label>
+        <div class="btn-row-sm">
+          <button class="theme-btn thm-btn active" onclick="setTheme('dark',this)">Dark</button>
+          <button class="theme-btn thm-btn"        onclick="setTheme('light',this)">Light</button>
+          <button class="theme-btn thm-btn"        onclick="setTheme('blush',this)">Blush</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Transparent Background</span>
+        <label class="toggle">
+          <input type="checkbox" id="transparentToggle" checked onchange="onTransparentToggle()" />
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <div class="toggle-row" id="glassRow">
+        <span class="toggle-label">Glass Backdrop</span>
+        <label class="toggle">
+          <input type="checkbox" id="glassToggle" onchange="onGlassToggle()" />
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="btn-row">
+        <button class="btn-primary" id="copyBtn" onclick="copyToClipboard()">Copy Sticker</button>
+        <a class="btn-secondary" id="seeReportBtn"
+          href="https://www.gia.edu/report-check-landing" target="_blank"
+          style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1;">
+          See Full Report
+        </a>
+      </div>
+
+      <button class="btn-blush" onclick="shareCard()">Share Sticker</button>
+
+      <a class="btn-studio" href="index.html" target="_top">
+        <span>Check out GEM Studio<small>GIA marketing assets for jewelers &amp; brands</small></span>
+        <span class="arrow">&rarr;</span>
+      </a>
+
+      <a class="btn-studio embed-hide" href="embed.html">
+        <span>See it on Report Check<small>Where GEM Sticker appears on GIA reports</small></span>
+        <span class="arrow">&rarr;</span>
+      </a>
+
+      <button class="btn-ghost embed-hide" onclick="resetToLanding()">
+        Look up another stone
+      </button>
+
+      <div class="embed-foot">
+        GEM Sticker by
+        <img src="assets/GIA logo horizontal white.svg" alt="GIA" onerror="this.style.display='none'" />
+      </div>
+
+    </div>
+
+    <!-- Preview panel -->
+    <div class="preview-panel">
+      <div class="preview-wrap">
+        <div class="preview-hint">Live Preview</div>
+        <div class="canvas-shell" id="canvasShell">
+          <canvas id="sticker" width="920" height="168"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="assets/qrcode.js"></script>
+<script src="assets/motion.js"></script>
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let currentTheme  = 'dark';
+let currentFormat = 'banner';
+let isTransparent = true;
+let isGlass       = false;
+let showQR        = false;
+let currentData   = null;
+let giaLogoWhite  = null;
+let giaLogoBlack  = null;
+
+// ── Demo data ─────────────────────────────────────────────────────────────────
+const DEMO_REPORTS = {
+  '6495581397': { carat:'3.01', cut:'Excellent', color:'D',  clarity:'IF',   shape:'round',   origin:'Natural'   },
+  '1234':       { carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  shape:'round',   origin:'Natural'   },
+  '2141438167': { carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  shape:'round',   origin:'Natural'   },
+  '5678':       { carat:'2.47', cut:'Excellent', color:'D',  clarity:'VVS2', shape:'oval',    origin:'Natural'   },
+  '9999':       { carat:'3.18', cut:'Excellent', color:'E',  clarity:'FL',   shape:'round',   origin:'Natural'   },
+};
+
+const SHAPE_NAMES = {
+  round:'Round Brilliant', oval:'Oval', princess:'Princess',
+  emerald:'Emerald', cushion:'Cushion', pear:'Pear', marquise:'Marquise',
+};
+
+// ── Themes ────────────────────────────────────────────────────────────────────
+const THEMES = {
+  dark:  { bg:['#0d0d0d','#181410'], accent:'#d4af6a', text:'#f0ece0', sub:'#555', divider:'rgba(212,175,106,0.18)' },
+  light: { bg:['#f7f2e9','#ede3ce'], accent:'#7a5c12', text:'#1a1208', sub:'#8a7a60', divider:'rgba(122,92,18,0.2)' },
+  blush: { bg:['#160b0f','#221018'], accent:'#e8a0b0', text:'#fceef2', sub:'#7a5565', divider:'rgba(232,160,176,0.18)' },
+};
+
+// ── Load assets ───────────────────────────────────────────────────────────────
+function tryLoad(src, cb) {
+  const img = new Image();
+  img.onload = () => cb(img);
+  img.onerror = () => cb(null);
+  img.src = src;
+}
+
+// Pre-rasterize SVG to an offscreen canvas so canvas drawImage is always crisp
+function loadSvgCrisp(src, cb) {
+  const img = new Image();
+  img.onload = () => {
+    const oversample = 6; // render at 6x then downscale = very sharp
+    const ar = (img.naturalWidth && img.naturalHeight)
+      ? img.naturalWidth / img.naturalHeight : 4.2;
+    const ph = 120; // physical pixel height of the offscreen canvas
+    const pw = Math.round(ph * ar);
+    const off = document.createElement('canvas');
+    off.width = pw; off.height = ph;
+    const octx = off.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(img, 0, 0, pw, ph);
+    cb(off);
+  };
+  img.onerror = () => cb(null);
+  img.src = src;
+}
+
+loadSvgCrisp('assets/GIA logo horizontal white.svg', canvas => {
+  giaLogoWhite = canvas;
+  draw();
+});
+loadSvgCrisp('assets/GIA logo horizontal black.svg', canvas => {
+  giaLogoBlack = canvas;
+  draw();
+});
+
+// ── Landing interactions ──────────────────────────────────────────────────────
+function quickDemo(num) {
+  document.getElementById('heroInput').value = num;
+  heroLookup();
+}
+
+function heroLookup() {
+  const num = document.getElementById('heroInput').value.trim();
+  if (!num) {
+    document.getElementById('heroInput').focus();
+    return;
+  }
+  const btn = document.getElementById('heroBtn');
+  btn.textContent = 'Looking up...';
+  btn.style.opacity = '0.6';
+
+  setTimeout(() => {
+    const data = DEMO_REPORTS[num] || {
+      carat:'2.10', cut:'Excellent', color:'D', clarity:'VS1',
+      shape:'oval', origin:'Natural',
+    };
+    data.report = num;
+    revealApp(data);
+  }, 700);
+}
+
+function revealApp(data) {
+  currentData = data;
+
+  // Populate app fields
+  document.getElementById('appOrigin').textContent  = data.origin + ' Diamond';
+  document.getElementById('appShape').textContent   = SHAPE_NAMES[data.shape] || 'Round Brilliant';
+  document.getElementById('appCarat').textContent   = data.carat + ' ct';
+  document.getElementById('appCut').textContent     = data.cut;
+  document.getElementById('appColor').textContent   = data.color;
+  document.getElementById('appClarity').textContent = data.clarity;
+  document.getElementById('seeReportBtn').href = reportCheckUrl(data.report);
+
+  // Reset canvas shell to full width for the Banner default
+  document.getElementById('canvasShell').style.maxWidth = '';
+
+  // Animate out landing, in app
+  document.getElementById('landing').classList.add('exit');
+  const app = document.getElementById('app');
+  app.classList.add('visible');
+
+  setTimeout(() => {
+    document.getElementById('landing').style.display = 'none';
+  }, 600);
+
+  draw();
+
+  if (window.Motion) {
+    const shell = document.getElementById('canvasShell');
+    Motion.animate(shell,
+      { opacity: [0, 1], scale: [0.9, 1] },
+      { duration: 0.6, delay: 0.3, easing: Motion.spring ? Motion.spring({ stiffness: 220, damping: 20 }) : 'ease-out' }
+    );
+  }
+}
+
+function resetToLanding() {
+  currentData = null;
+  document.getElementById('heroInput').value = '';
+  document.getElementById('heroBtn').textContent = 'Use Demo Report';
+  document.getElementById('heroBtn').style.opacity = '1';
+
+  const landing = document.getElementById('landing');
+  landing.style.display = '';
+  landing.classList.remove('exit');
+
+  document.getElementById('app').classList.remove('visible');
+  draw();
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+const CANVAS_SCALE = 2; // render at 2x for crispness
+const QR_ZONE_W  = 70;  // extra width reserved on the Banner when the QR toggle is on
+const QR_ZONE_W_CARD = 138; // extra width reserved on the Card when the QR toggle is on (big side column)
+const QR_SQ_CARD     = 116; // QR module size inside the Card side column
+
+const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// ── Drawer animation ──────────────────────────────────────────────────────────
+// The QR panel doesn't pop in — it slides open like a drawer. `anim` holds
+// its 0→1 open amount, driven per frame so the canvas itself grows with the panel instead of snapping to a new size.
+// A short pause before a drawer opens lets the control register first, so the
+// panel reads as a response rather than part of the same movement.
+const DRAWER_DELAY = 200;   // ms held before a drawer starts sliding open
+const DRAWER_OPEN  = 520;   // ms to slide open
+const DRAWER_SHUT  = 380;   // ms to slide shut — quicker than opening
+
+const anim = { qr: 0 };
+const tracks = {};          // key → the slide currently running for it
+let tickRAF = null;
+let animating = 0;
+
+const easeOutQuint  = t => 1 - Math.pow(1 - t, 5);
+const easeInOutQuad = t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+
+function animateTo(key, to) {
+  const from = anim[key];
+  if (REDUCED_MOTION || Math.abs(from - to) < 0.001) {
+    delete tracks[key];
+    anim[key] = to;
+    animating = Object.keys(tracks).length;
+    draw();
+    return;
+  }
+
+  const opening = to > from;
+  tracks[key] = {
+    from, to,
+    // Only opening waits; closing follows the control immediately
+    start: performance.now() + (opening ? DRAWER_DELAY : 0),
+    dur:   opening ? DRAWER_OPEN : DRAWER_SHUT,
+    ease:  opening ? easeOutQuint : easeInOutQuad,
+  };
+  animating = Object.keys(tracks).length;
+  if (!tickRAF) tickRAF = requestAnimationFrame(tick);
+}
+
+// One ticker drives every drawer, so two panels moving at once still cost a
+// single redraw per frame.
+function tick(now) {
+  let running = false, changed = false;
+
+  for (const key in tracks) {
+    const t = tracks[key];
+    const e = (now - t.start) / t.dur;
+    if (e <= 0) { running = true; continue; }        // still holding before the slide
+    if (e >= 1) { anim[key] = t.to; delete tracks[key]; changed = true; continue; }
+    anim[key] = t.from + (t.to - t.from) * t.ease(e);
+    running = true; changed = true;
+  }
+
+  animating = Object.keys(tracks).length;
+  if (changed) draw();                               // nothing to redraw during the hold
+  tickRAF = running ? requestAnimationFrame(tick) : null;
+}
+
+function qrAmount()     { return (currentData && currentData.report) ? anim.qr : 0; }
+
+// Fade panel contents in over the back half of the slide so the drawer reads as
+// solid while it opens, then its contents settle.
+function contentFade(p) { return Math.max(0, Math.min(1, (p - 0.25) / 0.6)); }
+
+
+function setFormat(name, btn) {
+  currentFormat = name;
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  draw();
+}
+
+function setTheme(name, btn) {
+  currentTheme = name;
+  document.querySelectorAll('.thm-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  draw();
+}
+
+function onTransparentToggle() {
+  isTransparent = document.getElementById('transparentToggle').checked;
+  document.getElementById('canvasShell').classList.toggle('solid-bg', !isTransparent);
+  document.getElementById('glassRow').style.display = isTransparent ? 'flex' : 'none';
+  if (!isTransparent) { isGlass = false; document.getElementById('glassToggle').checked = false; }
+  draw();
+}
+
+function onGlassToggle() {
+  isGlass = document.getElementById('glassToggle').checked;
+  draw();
+}
+
+function onQRToggle() {
+  showQR = document.getElementById('qrToggle').checked;
+  animateTo('qr', showQR ? 1 : 0);
+}
+
+function reportCheckUrl(reportNum) {
+  return 'https://www.gia.edu/report-check?locale=en_US&reportno=' + encodeURIComponent(reportNum);
+}
+
+// Draws a QR code into a size x size box at (x, y). qrcode() comes from assets/qrcode.js.
+// While the drawer is animating we reuse a cached raster instead of re-encoding
+// the QR every frame.
+const _qrCache = new Map();
+
+function qrRaster(text, fg) {
+  const key = text + '|' + fg;
+  if (_qrCache.has(key)) return _qrCache.get(key);
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const cell  = 6;
+  const off   = document.createElement('canvas');
+  off.width = off.height = count * cell;
+  const octx = off.getContext('2d');
+  octx.fillStyle = fg;
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (qr.isDark(r, c)) octx.fillRect(c * cell, r * cell, cell, cell);
+    }
+  }
+  _qrCache.set(key, off);
+  return off;
+}
+
+function drawQRCode(ctx, x, y, size, text, fg, bg) {
+  if (bg) { ctx.save(); ctx.fillStyle = bg; ctx.fillRect(x, y, size, size); ctx.restore(); }
+
+  if (animating) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(qrRaster(text, fg), x, y, size, size);
+    ctx.restore();
+    return;
+  }
+
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const cell = size / count;
+  ctx.save(); ctx.fillStyle = fg;
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (qr.isDark(r, c)) ctx.fillRect(x + c * cell, y + r * cell, cell + 0.5, cell + 0.5);
+    }
+  }
+  ctx.restore();
+}
+
+// ── Canvas helpers ────────────────────────────────────────────────────────────
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function hline(ctx,x1,x2,y,col) {
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke(); ctx.restore();
+}
+function vline(ctx,x,y1,y2,col) {
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y2); ctx.stroke(); ctx.restore();
+}
+
+function drawBg(ctx, W, H, T, transp, r) {
+  if (transp && !isGlass) return;
+  const a = (transp && isGlass) ? 0.52 : 1;
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = g;
+  rrect(ctx,0,0,W,H,r); ctx.fill(); ctx.restore();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function getStatDisplay() {
+  const r = document.querySelector('input[name="statDisplay"]:checked');
+  return r ? r.value : '4cs';
+}
+
+function _logoAspect(logo) {
+  return (logo.naturalWidth && logo.naturalHeight)
+    ? logo.naturalWidth / logo.naturalHeight
+    : (logo.width && logo.height) ? logo.width / logo.height : 4.0;
+}
+
+// ── Banner layout ─────────────────────────────────────────────────────────────
+function drawBanner(ctx, W, H, v, T, transp) {
+  drawBg(ctx, W, H, T, transp, 12);
+  const PAD = 14, LOGO_ZONE = 86;
+  const statDisplay = getStatDisplay();
+
+  // Logo zone: origin label → rule → logo centered
+  const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  const originLabel = v.origin === 'Lab-Grown' ? 'LAB-GROWN' : 'NATURAL';
+  const lz = LOGO_ZONE / 2;
+
+  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '600 6px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(originLabel, lz, H / 2 - 16); ctx.restore();
+
+  hline(ctx, 5, LOGO_ZONE - 5, H / 2 - 9, T.divider);
+
+  if (logo) {
+    const ar = _logoAspect(logo);
+    const targetW = Math.min(LOGO_ZONE - 8, 18 * ar);
+    const drawH = targetW / ar;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.95;
+    ctx.drawImage(logo, (LOGO_ZONE - targetW) / 2, H / 2 - 5, targetW, drawH);
+    ctx.restore();
+  }
+
+  vline(ctx, LOGO_ZONE, PAD, H - PAD, T.divider);
+
+  // QR drawer: the panel slides out of the right edge as the canvas grows
+  const qp = v.report ? qrAmount() : 0;
+  const qrOn = qp > 0.002;
+  const qrSq = H - PAD * 2, qrGapFull = 12;
+  const qrZoneW = qrSq * qp, qrGap = qrGapFull * qp;
+  const sx = LOGO_ZONE + 10, sw = W - sx - PAD - qrZoneW - qrGap;
+  const vy = H / 2 + 2, ly = H / 2 + 16;
+
+  if (statDisplay === 'carat') {
+    const cx = sx + sw / 2;
+    const caratText = v.carat + ' ct';
+    const fs = caratText.length > 7 ? 17 : 22;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(caratText, cx, vy + 2); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
+    ctx.fillText('CARAT WEIGHT', cx, ly + 2); ctx.restore();
+  } else {
+    const stats = [
+      { label:'CARAT',   value: v.carat + ' ct' },
+      { label:'CUT',     value: v.cut },
+      { label:'COLOR',   value: v.color },
+      { label:'CLARITY', value: v.clarity },
+    ];
+    const cw = sw / stats.length;
+    stats.forEach((s, i) => {
+      const cx = sx + cw * i + cw / 2;
+      if (i > 0) vline(ctx, sx + cw * i, PAD, H - PAD, T.divider);
+      const fs = s.value.length <= 3 ? 20 : s.value.length <= 8 ? 16 : 13;
+      ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+      ctx.textAlign = 'center'; ctx.fillText(s.value, cx, vy); ctx.restore();
+      ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6.5px sans-serif';
+      ctx.textAlign = 'center'; ctx.letterSpacing = '1.5px';
+      ctx.fillText(s.label, cx, ly); ctx.restore();
+    });
+  }
+
+  if (qrOn) {
+    const qrChip = 8;
+    const zy = PAD;
+    const zRight = W - PAD;          // travels right as the drawer is pulled out
+    const zx = zRight - qrSq;        // panel's resting position
+    vline(ctx, zRight - qrZoneW - qrGap / 2, PAD, H - PAD, T.divider);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(zRight - qrZoneW, zy, qrZoneW, qrSq); ctx.clip();
+    ctx.fillStyle = '#ffffff';
+    rrect(ctx, zx, zy, qrSq, qrSq, 4); ctx.fill();
+    ctx.globalAlpha = contentFade(qp);
+    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, qrSq - qrChip, reportCheckUrl(v.report), '#0d0d0d', null);
+    ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W-1, H-1, 12); ctx.stroke(); ctx.restore();
+  }
+}
+
+// ── Card layout ───────────────────────────────────────────────────────────────
+function _drawVerifiedByLogo(ctx, W, H, divY, PAD, T) {
+  const logo = currentTheme === 'light' ? giaLogoBlack : giaLogoWhite;
+  const sectionH = H - divY;
+  const centerY = divY + sectionH / 2;
+
+  if (logo) {
+    const ar = _logoAspect(logo);
+    const targetW = Math.min(W - PAD * 2, 18 * ar);
+    const drawH = targetW / ar;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.95;
+    ctx.drawImage(logo, (W - targetW) / 2, centerY - drawH / 2, targetW, drawH);
+    ctx.restore();
+  }
+}
+
+function drawCard(ctx, W, H, v, T, transp) {
+  drawBg(ctx, W, H, T, transp, 14);
+  const PAD = 12;
+
+  // Drawer amount: the QR column opens to the right
+  const qp = v.report ? qrAmount() : 0;
+  const qrChip   = 8;
+  const qrPlate  = QR_SQ_CARD + qrChip;        // white panel is a fixed square
+  const qrGapFull = 14;
+  const cardW    = W - (qrPlate + qrGapFull) * qp;
+
+  drawCardBody(ctx, cardW, H, v, T, PAD);
+
+  if (qp > 0.002) {
+    const zRight  = W;                       // travels right as the drawer opens
+    const zx      = zRight - qrPlate;        // panel's resting position
+    const zy      = (H - qrPlate) / 2;
+    const revealW = qrPlate * qp;
+    vline(ctx, zRight - revealW - qrGapFull * qp / 2, PAD, H - PAD, T.divider);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(zRight - revealW, zy, revealW, qrPlate); ctx.clip();
+    ctx.fillStyle = '#ffffff';
+    rrect(ctx, zx, zy, qrPlate, qrPlate, 5); ctx.fill();
+    ctx.globalAlpha = contentFade(qp);
+    drawQRCode(ctx, zx + qrChip / 2, zy + qrChip / 2, QR_SQ_CARD, reportCheckUrl(v.report), '#0d0d0d', null);
+    ctx.restore();
+  }
+
+  if (!transp) {
+    ctx.save(); ctx.strokeStyle = T.accent + '22'; ctx.lineWidth = 1;
+    rrect(ctx, 0.5, 0.5, W-1, H-1, 14); ctx.stroke(); ctx.restore();
+  }
+}
+
+// Stacked card contents (origin → carat → stats → GIA lockup), drawn inside
+// whatever box the QR drawer leaves behind.
+function drawCardBody(ctx, cardW, H, v, T, PAD) {
+  const statDisplay = getStatDisplay();
+
+  // Origin header
+  ctx.save(); ctx.fillStyle = T.accent; ctx.font = '500 7px sans-serif';
+  ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+  ctx.fillText(v.origin.toUpperCase() + ' DIAMOND', cardW/2, PAD + 9); ctx.restore();
+  hline(ctx, PAD, cardW-PAD, PAD + 14, T.divider);
+
+  if (statDisplay === 'carat') {
+    // Big carat centered with more breathing room
+    const cy = PAD + 52;
+    const caratFS = (v.carat + ' ct').length > 7 ? 24 : 30;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(v.carat + ' ct', cardW/2, cy); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+    ctx.fillText('CARAT WEIGHT', cardW/2, cy + 13); ctx.restore();
+    const divLogo = cy + 23;
+    hline(ctx, PAD, cardW-PAD, divLogo, T.divider);
+    _drawVerifiedByLogo(ctx, cardW, H, divLogo, PAD, T);
+  } else {
+    const caratFS = (v.carat + ' ct').length > 7 ? 18 : 24;
+    const cy = PAD + 34;
+    ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${caratFS}px Georgia,serif`;
+    ctx.textAlign = 'center'; ctx.fillText(v.carat + ' ct', cardW/2, cy); ctx.restore();
+    ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+    ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
+    ctx.fillText('CARAT WEIGHT', cardW/2, cy + 11); ctx.restore();
+    const div2 = cy + 18;
+    hline(ctx, PAD, cardW-PAD, div2, T.divider);
+
+    const stats = [
+      { label:'CUT', value: v.cut },
+      { label:'COLOR', value: v.color },
+      { label:'CLARITY', value: v.clarity },
+    ];
+    const cw = (cardW - PAD*2) / 3;
+    const svy = div2 + 15, sly = div2 + 26;
+    stats.forEach((s, i) => {
+      const x = PAD + cw * i + cw / 2;
+      if (i > 0) vline(ctx, PAD + cw*i, div2+4, sly+3, T.divider);
+      const fs = s.value.length <= 2 ? 14 : s.value.length <= 9 ? 11 : 9;
+      ctx.save(); ctx.fillStyle = T.text; ctx.font = `bold ${fs}px Georgia,serif`;
+      ctx.textAlign = 'center'; ctx.fillText(s.value, x, svy); ctx.restore();
+      ctx.save(); ctx.fillStyle = T.sub; ctx.font = '500 6px sans-serif';
+      ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
+      ctx.fillText(s.label, x, sly); ctx.restore();
+    });
+    const div3 = sly + 9;
+    hline(ctx, PAD, cardW-PAD, div3, T.divider);
+    _drawVerifiedByLogo(ctx, cardW, H, div3, PAD, T);
+  }
+}
+
+// ── Background ghost stickers ─────────────────────────────────────────────────
+function drawBgStickers() {
+  const T = THEMES.dark;
+  const demos = [
+    { canvas: 'bgS1', fn: drawBanner, w:460, h:84,  d:{ carat:'1.01', cut:'Excellent', color:'F',  clarity:'SI1',  origin:'Natural', note:'' } },
+    { canvas: 'bgS2', fn: drawCard, w:200, h:140, d:{ carat:'2.47', cut:'Excellent', color:'D',  clarity:'VVS2', origin:'Natural', note:'' } },
+    { canvas: 'bgS3', fn: drawBanner, w:460, h:84,  d:{ carat:'3.18', cut:'Excellent', color:'E',  clarity:'FL',   origin:'Natural', note:'' } },
+    { canvas: 'bgS4', fn: drawCard, w:200, h:140, d:{ carat:'0.91', cut:'Very Good', color:'G',  clarity:'VS1',  origin:'Lab-Grown', note:'' } },
+  ];
+  demos.forEach(({ canvas, fn, w, h, d }) => {
+    const el = document.getElementById(canvas);
+    el.width = w; el.height = h;
+    const ctx = el.getContext('2d');
+    fn(ctx, w, h, d, T, false);
+  });
+}
+
+// Resizing a canvas clears and reallocates it, and writing an identical style
+// still costs a layout pass — so during a slide only real changes are applied.
+function setCanvasSize(canvas, logicalW, logicalH) {
+  const w = Math.round(logicalW * CANVAS_SCALE), h = Math.round(logicalH * CANVAS_SCALE);
+  if (canvas.width !== w)  canvas.width  = w;
+  if (canvas.height !== h) canvas.height = h;
+}
+
+function setShellMaxWidth(shell, value) {
+  if (shell.style.maxWidth !== value) shell.style.maxWidth = value;
+}
+
+// ── Main draw ─────────────────────────────────────────────────────────────────
+function draw(target) {
+  const canvas = target || document.getElementById('sticker');
+  const isLive = !target;
+  let shell, prevW, prevH;
+  if (isLive) {
+    shell = document.getElementById('canvasShell');
+    prevW = shell.offsetWidth;
+    prevH = shell.offsetHeight;
+  }
+
+  // Dynamically size the canvas based on format, stat mode, and whether the QR band is shown
+  if (isLive) {
+    // Drawer amounts drive the canvas size directly, so the sticker grows and
+    // shrinks with the panels instead of jumping between two fixed sizes.
+    const qp = qrAmount();
+    if (currentFormat === 'card') {
+      const logicalW = 200 + QR_ZONE_W_CARD * qp;
+      setCanvasSize(canvas, logicalW, 140);
+      setShellMaxWidth(shell, Math.round(logicalW * 1.8) + 'px');
+    } else {
+      const baseW = getStatDisplay() === 'carat' ? 260 : 460;
+      setCanvasSize(canvas, baseW + QR_ZONE_W * qp, 84);
+      setShellMaxWidth(shell, '');
+    }
+  }
+
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const T = THEMES[currentTheme];
+  const transp = target ? true : isTransparent;
+  ctx.clearRect(0, 0, W, H);
+  if (!currentData) return;
+  // Scale context so drawing code works in logical pixels regardless of CANVAS_SCALE
+  ctx.save();
+  ctx.scale(CANVAS_SCALE, CANVAS_SCALE);
+  const logW = W / CANVAS_SCALE, logH = H / CANVAS_SCALE;
+  const v = { ...currentData };
+  if (currentFormat === 'card') drawCard(ctx, logW, logH, v, T, transp);
+  else drawBanner(ctx, logW, logH, v, T, transp);
+  ctx.restore();
+
+  // While a drawer is sliding the canvas is already being resized every frame —
+  // the FLIP resize is only for discrete changes (format, stat mode, theme).
+  if (isLive && window.Motion && !animating && !REDUCED_MOTION) animateShellResize(shell, prevW, prevH);
+}
+
+// Smoothly grows/shrinks the preview shell (FLIP-style) whenever a control change
+// resizes the sticker, instead of the canvas snapping to its new aspect ratio.
+function animateShellResize(shell, prevW, prevH) {
+  const newW = shell.offsetWidth, newH = shell.offsetHeight;
+  if (prevW <= 0 || (Math.abs(newW - prevW) < 1 && Math.abs(newH - prevH) < 1)) return;
+  const ease = Motion.spring ? Motion.spring({ stiffness: 260, damping: 26 }) : 'ease-out';
+  shell.style.width = prevW + 'px';
+  shell.style.height = prevH + 'px';
+  Motion.animate(shell,
+    { width: [prevW + 'px', newW + 'px'], height: [prevH + 'px', newH + 'px'] },
+    { duration: 0.5, easing: ease }
+  ).finished.then(() => { shell.style.width = ''; shell.style.height = ''; }).catch(() => {});
+  Motion.animate('#sticker', { opacity: [0.4, 1] }, { duration: 0.3, easing: 'ease-out' });
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+function getExportCanvas() {
+  if (!isTransparent) return document.getElementById('sticker');
+  const o = document.getElementById('sticker');
+  const off = document.createElement('canvas');
+  off.width = o.width; off.height = o.height;
+  draw(off);
+  return off;
+}
+
+function downloadPNG() {
+  if (!currentData) return;
+  const fn = `gemsticker-${currentData.carat}ct-${currentData.color}-${currentData.clarity}.png`;
+  const c = getExportCanvas();
+  try {
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png'); a.download = fn;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  } catch(e) {
+    c.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = fn;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  }
+}
+
+function getTransparentCanvas() {
+  // Always returns a transparent-background sticker — ideal for pasting onto photos/stories
+  const src = document.getElementById('sticker');
+  const off = document.createElement('canvas');
+  off.width = src.width; off.height = src.height;
+  draw(off); // passing a target forces transp=true inside draw()
+  return off;
+}
+
+async function copyToClipboard() {
+  if (!currentData) return;
+  const btn = document.getElementById('copyBtn');
+
+  function showConfirm(msg) {
+    btn.textContent = msg;
+    btn.classList.add('active-state');
+    setTimeout(() => { btn.textContent = 'Copy Sticker'; btn.classList.remove('active-state'); }, 2000);
+  }
+
+  // Always copy transparent so it pastes cleanly onto photos and Instagram stories
+  if (navigator.clipboard && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': new Promise(resolve => getTransparentCanvas().toBlob(resolve))
+        })
+      ]);
+      showConfirm('Copied!');
+      return;
+    } catch(e) {}
+  }
+
+  // Fallback: open image in new tab for long-press save
+  getTransparentCanvas().toBlob(blob => {
+    window.open(URL.createObjectURL(blob), '_blank');
+    showConfirm('Opened!');
+  });
+}
+
+async function addToInstagramStory() {
+  if (!currentData) return;
+
+  // Copy sticker to clipboard
+  let copied = false;
+  if (navigator.clipboard && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': new Promise(resolve => getTransparentCanvas().toBlob(resolve))
+        })
+      ]);
+      copied = true;
+    } catch(e) {}
+  }
+
+  const ua = navigator.userAgent;
+  const isIOS     = /iPhone|iPad|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+
+  if (copied && (isIOS || isAndroid)) {
+    // Open Instagram story camera — sticker is on clipboard ready to paste
+    window.location.href = isIOS
+      ? 'instagram://story-camera'
+      : 'intent://instagram.com/#Intent;package=com.instagram.android;scheme=https;end';
+
+    // Show paste instruction toast
+    const toast = document.createElement('div');
+    toast.className = 'paste-toast';
+    toast.textContent = 'Tap and hold in your story to paste';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 4000);
+  } else {
+    // Desktop or clipboard failed: fall back to share sheet
+    shareCard();
+  }
+}
+
+async function shareCard() {
+  getExportCanvas().toBlob(async blob => {
+    const file = new File([blob], 'gemsticker.png', {type:'image/png'});
+    if (navigator.share && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file], title:'GEM Sticker'}); return; }
+      catch(e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'gemsticker.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+
+// ── Carousel ──────────────────────────────────────────────────────────────────
+(function() {
+  const cards  = Array.from(document.querySelectorAll('.c-card'));
+  const dots   = Array.from(document.querySelectorAll('.c-dot'));
+  const track  = document.getElementById('cTrack');
+  const total  = cards.length;
+  let current  = 0, timer;
+
+  function render() {
+    cards.forEach((card, i) => {
+      card.className = 'c-card';
+      const offset = ((i - current) % total + total) % total;
+      if      (offset === 0)          card.classList.add('pos-center');
+      else if (offset === 1)          card.classList.add('pos-right1');
+      else if (offset === 2)          card.classList.add('pos-right2');
+      else if (offset === total - 1)  card.classList.add('pos-left1');
+      else if (offset === total - 2)  card.classList.add('pos-left2');
+      else                            card.classList.add('pos-hidden');
+    });
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+  }
+
+  window.carouselMove = function(dir) {
+    current = ((current + dir) % total + total) % total;
+    render(); resetTimer();
+  };
+  window.carouselGo = function(idx) {
+    current = idx; render(); resetTimer();
+  };
+
+  function resetTimer() {
+    clearInterval(timer);
+    timer = setInterval(() => carouselMove(1), 4500);
+  }
+
+  // Desktop click to jump
+  cards.forEach((card, i) => {
+    card.addEventListener('click', () => { if (i !== current) carouselGo(i); });
+  });
+
+  // Mobile swipe
+  let touchX = 0;
+  track.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+  track.addEventListener('touchend',   e => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 40) carouselMove(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // Re-evaluate layout when viewport resizes (e.g. rotation)
+  window.addEventListener('resize', render);
+
+  render();
+  resetTimer();
+})();
+
+// ── Deep link & embed ─────────────────────────────────────────────────────────
+// sticker.html?report=NUM (or #report=NUM) skips the landing and opens that
+// report's sticker; adding embed=1 renders the compact widget used by embed.js.
+(function() {
+  const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+  const report = (params.get('report') || '').replace(/\D/g, '');
+  if (params.get('embed') === '1') document.body.classList.add('embed');
+  if (!report) return;
+  document.getElementById('heroInput').value = report;
+  const data = Object.assign({}, DEMO_REPORTS[report] || {
+    carat:'2.10', cut:'Excellent', color:'D', clarity:'VS1', shape:'oval', origin:'Natural',
+  }, { report });
+  document.getElementById('landing').style.display = 'none';
+  revealApp(data);
+})();
+</script>
+</body>
+</html>

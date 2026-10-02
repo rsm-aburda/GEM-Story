@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Embed GEM Sticker</title>
+  <title>What is GEM Sticker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500&family=Barlow+Semi+Condensed:wght@400&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -23,10 +25,11 @@
     .brand-name { font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; padding-left: 12px; border-left: 1px solid var(--stroke); }
     .nav-links { display: flex; gap: 24px; }
     .nav-links a { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-decoration: none; }
-    .nav-links a:hover { color: var(--gold); }
+    .nav-links a:hover, .nav-links a.on { color: var(--gold); }
+    @media (max-width: 560px) { .nav-links { gap: 14px; } .nav-links a.hide-sm { display: none; } }
 
-    .layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; padding: 72px 0 96px; align-items: start; }
-    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 44px; padding: 48px 0 64px; } }
+    .layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; padding: 72px 0 96px; align-items: start; }
+    @media (max-width: 940px) { .layout { grid-template-columns: 1fr; gap: 44px; padding: 48px 0 64px; } }
 
     h1 { font-size: clamp(34px, 4.6vw, 52px); line-height: 1.06; margin: 16px 0 18px; }
     h1 em { color: var(--gold-lt); font-weight: 400; }
@@ -35,40 +38,12 @@
     .steps { margin-top: 36px; display: flex; flex-direction: column; gap: 22px; }
     .step { display: grid; grid-template-columns: 30px 1fr; gap: 14px; }
     .step .n { font-size: 11px; letter-spacing: 1px; color: var(--gold); padding-top: 3px; }
-    .step h4 { font-size: 15px; margin-bottom: 8px; }
+    .step h4 { font-size: 15px; margin-bottom: 6px; }
     .step p { font-size: 13px; color: var(--body); }
-
-    pre {
-      position: relative;
-      background: var(--bg-deep);
-      border: 1px solid var(--stroke);
-      border-radius: 10px;
-      padding: 14px 76px 14px 16px;
-      font: 12px/1.6 ui-monospace, Consolas, monospace;
-      color: var(--body);
-      overflow-x: auto;
-      white-space: pre;
-    }
-    pre .t { color: var(--gold-lt); } pre .a { color: #c99ab8; } pre .s { color: #a9c79a; }
-    .copy {
-      position: absolute; top: 8px; right: 8px;
-      font: 9px Georgia, serif; letter-spacing: 1.5px; text-transform: uppercase;
-      padding: 6px 10px; border-radius: 6px; cursor: pointer;
-      background: var(--card); border: 1px solid var(--stroke); color: var(--muted);
-    }
-    .copy:hover { color: var(--gold); border-color: var(--gold); }
-
-    .opts { display: flex; gap: 6px; margin-top: 10px; }
-    .opt {
-      font: 10px Georgia, serif; letter-spacing: 1px; text-transform: uppercase;
-      padding: 7px 12px; border-radius: 20px; cursor: pointer;
-      border: 1px solid var(--stroke-soft); background: var(--card); color: var(--muted);
-    }
-    .opt.active { color: var(--gold); border-color: var(--gold); background: #231B0A; }
 
     .note { margin-top: 30px; font-size: 12px; color: var(--muted); font-style: italic; border-left: 2px solid var(--stroke); padding-left: 14px; }
 
-    /* ── Mock partner page ───────────────────────────────────────────────── */
+    /* ── Browser window ──────────────────────────────────────────────────── */
     .browser {
       border-radius: 14px;
       overflow: hidden;
@@ -79,31 +54,34 @@
     .dots { display: flex; gap: 6px; }
     .dots i { width: 10px; height: 10px; border-radius: 50%; background: #4a3f2e; }
     .url { flex: 1; background: #1b1610; border-radius: 6px; padding: 5px 12px; font: 11px ui-monospace, Consolas, monospace; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-
-    .shop { background: #FBF8F3; color: #1d1a15; font-family: 'Helvetica Neue', Arial, sans-serif; }
-    .shop-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; border-bottom: 1px solid #ece5d8; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #7b7263; }
-    .shop-nav b { font-family: Georgia, serif; font-size: 16px; letter-spacing: 3px; color: #1d1a15; font-weight: 400; }
-    .product { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 22px; }
-    @media (max-width: 560px) { .product { grid-template-columns: 1fr; } }
-    .product .photo { border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 5; background: #eee; }
-    .product .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .pinfo { display: flex; flex-direction: column; gap: 10px; }
-    .pinfo .crumb { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #9a907f; }
-    .pinfo h3 { font-family: Georgia, serif; font-weight: 400; font-size: 22px; line-height: 1.2; }
-    .pinfo .price { font-size: 16px; }
-    .pinfo .specs { font-size: 12px; color: #6d6558; border-top: 1px solid #ece5d8; border-bottom: 1px solid #ece5d8; padding: 10px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-    .pinfo .specs span { color: #1d1a15; }
-    .bag { background: #1d1a15; color: #fff; border: none; padding: 13px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; border-radius: 4px; cursor: default; }
-    .gem-slot { position: relative; padding-top: 4px; }
-    .callout {
-      position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%);
-      font: italic 12px Georgia, serif; color: var(--gold-lt); white-space: nowrap;
-      display: flex; align-items: center; gap: 6px; pointer-events: none;
-    }
-    .callout::before { content: '\2190'; font-style: normal; }
-    @media (max-width: 1180px) { .callout { display: none; } }
-    .shop .fine { font-size: 10px; color: #9a907f; }
     .demo-cap { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; font-style: italic; }
+
+    /* ── Report Check, inside the window ─────────────────────────────────── */
+    .rc { background: #fff; color: #333; font-family: Arial, Helvetica, sans-serif; position: relative; }
+    .rc-site { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: 1px solid #e6e6e6; }
+    .rc-site img { height: 16px; display: block; }
+    .rc-site span { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #1a1a1a; border-bottom: 2px solid #1a1a1a; padding-bottom: 3px; }
+    .rc-body { padding: 0 22px; }
+    .rc-head { display: flex; justify-content: space-between; align-items: stretch; gap: 16px; padding: 22px 0 16px; flex-wrap: wrap; }
+    .rc-left { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+    .rc-meta { display: flex; gap: 32px; }
+    .rc-label { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: #555; text-transform: uppercase; }
+    .rc-val { font: 400 19px/1.2 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; color: #1a1a1a; margin-top: 8px; }
+    .rc-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .rc-pdf { background: #e3141e; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; padding: 10px 11px; border-radius: 2px; }
+    .rc-actions span { font-size: 10.5px; color: #0b6fa8; }
+    @media (max-width: 520px) { .rc-actions { align-items: flex-start; } .rc-meta { gap: 22px; } }
+    .rc-rule { border-top: 1px dotted #bdbdbd; padding: 16px 0 0; }
+    .rc-rule h3 { font: 500 32px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; color: #1a1a1a; text-transform: uppercase; }
+    .rc-rule .sub { font-size: 10px; font-weight: 700; color: #1a1a1a; margin-top: 8px; text-transform: uppercase; }
+    .rc-rule h4 { font-size: 10px; font-weight: 700; color: #1a1a1a; text-transform: uppercase; margin: 26px 0 10px; }
+    .rc-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+    .rc-tbl td { padding: 8px 18px; }
+    .rc-tbl tr:nth-child(odd) { background: #f2f2f2; }
+    .rc-tbl td:first-child { width: 45%; }
+    .rc-tbl td:last-child { font-weight: 700; color: #1a1a1a; }
+    .rc-fade { height: 70px; margin-top: -70px; position: relative; background: linear-gradient(rgba(255,255,255,0), #fff); pointer-events: none; }
+    .rc-pad { height: 18px; }
 
     footer { border-top: 1px solid var(--stroke-soft); padding: 26px 0; font-size: 11px; color: var(--muted); }
     footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -116,121 +94,103 @@
   <div class="wrap">
     <a class="brand" href="index.html">
       <img src="assets/GIA logo horizontal white.svg" alt="GIA" onerror="this.style.display='none'" />
-      <span class="brand-name">GEM Sticker</span>
+      <span class="brand-name">GEM Studio</span>
     </a>
     <div class="nav-links">
-      <a href="index.html">Make a sticker</a>
-      <a href="studio.html">GEM Studio</a>
+      <a class="hide-sm" href="index.html">GEM Studio</a>
+      <a class="on" href="embed.html">What is GEM Sticker</a>
+      <a href="sticker.html">Try GEM Sticker</a>
     </div>
   </div>
 </nav>
 
 <div class="wrap layout">
   <div>
-    <div class="eyebrow">Embed &middot; Developer preview</div>
-    <h1>Put GEM Sticker<br><em>on any page.</em></h1>
-    <p class="lede">One script tag adds a GEM Sticker button to a product page, a listing or a blog post. Shoppers tap it, a compact sticker widget opens for that stone's GIA report, and they copy or share it without leaving the site.</p>
+    <div class="eyebrow">What is GEM Sticker</div>
+    <h1>GEM Sticker,<br><em>right on the report.</em></h1>
 
     <div class="steps">
       <div class="step">
         <div class="n">01</div>
         <div>
-          <h4>Add the script once</h4>
-          <pre id="code1"><button class="copy" onclick="copyCode('code1', this)">Copy</button><span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"<span class="base"></span>embed.js"</span> <span class="a">defer</span><span class="t">&gt;&lt;/script&gt;</span></pre>
+          <h4>Click the button</h4>
+          <p>GEM Sticker sits on every GIA report in Report Check, already linked to that report.</p>
         </div>
       </div>
       <div class="step">
         <div class="n">02</div>
         <div>
-          <h4>Place a button wherever a stone appears</h4>
-          <pre id="code2"><button class="copy" onclick="copyCode('code2', this)">Copy</button><span class="t">&lt;div</span> <span class="a">data-gem-sticker</span>=<span class="s">"6495581397"</span><span id="themeAttr"></span><span class="t">&gt;&lt;/div&gt;</span></pre>
-          <div class="opts">
-            <button class="opt active" onclick="setBtnTheme('dark', this)">Dark button</button>
-            <button class="opt" onclick="setBtnTheme('light', this)">Light button</button>
-          </div>
+          <h4>Customize the sticker</h4>
+          <p>A pop-up opens with a live preview. Show all 4Cs or carat only, turn the QR code on or off, pick Banner or Card, Dark, Light or Blush, and a transparent or glass background.</p>
         </div>
       </div>
       <div class="step">
         <div class="n">03</div>
         <div>
-          <h4>Swap in each stone's report number</h4>
-          <p>The widget pulls the report and draws the sticker. Nothing else to host or maintain.</p>
+          <h4>Copy or share</h4>
+          <p>Copy the sticker, share it directly, or view the full report.</p>
         </div>
       </div>
     </div>
 
-    <p class="note">Demo: every button uses sample report 6495581397. Next, the same widget opens from a GEM Sticker button on GIA Report Check, pre-filled with the report being viewed.</p>
+    <p class="note">Try it: the button in the window is live and uses sample report 6495581397.</p>
   </div>
 
   <div>
     <div class="browser">
       <div class="chrome">
         <div class="dots"><i></i><i></i><i></i></div>
-        <div class="url">yourstore.example/rings/round-solitaire</div>
+        <div class="url">gia.edu/report-check?reportno=6495581397</div>
       </div>
-      <div class="shop">
-        <div class="shop-nav"><span>Rings</span><b>YOUR STORE</b><span>Bag (0)</span></div>
-        <div class="product">
-          <div class="photo"><img src="assets/Ring 1.png" alt="Sample ring" /></div>
-          <div class="pinfo">
-            <div class="crumb">Engagement &middot; Solitaires</div>
-            <h3>Round Brilliant Solitaire</h3>
-            <div class="price">$ &mdash;&mdash;</div>
-            <div class="specs">
-              <div>Carat <span>3.01</span></div>
-              <div>Color <span>D</span></div>
-              <div>Clarity <span>IF</span></div>
-              <div>Cut <span>Excellent</span></div>
+      <div class="rc">
+        <div class="rc-site">
+          <img src="assets/GIA logo horizontal black.svg" alt="GIA" />
+          <span>Report Check</span>
+        </div>
+        <div class="rc-body">
+          <div class="rc-head">
+            <div class="rc-left">
+              <div class="rc-meta">
+                <div><div class="rc-label">GIA Report Number</div><div class="rc-val">6495581397</div></div>
+                <div><div class="rc-label">Date of Issue</div><div class="rc-val">Jun. 7, 2024</div></div>
+              </div>
+              <!-- Report Check passes the report being viewed -->
+              <div data-gem-sticker="6495581397"></div>
             </div>
-            <button class="bag">Add to bag</button>
-            <div class="gem-slot">
-              <div id="demoBtn" data-gem-sticker="6495581397"></div>
+            <div class="rc-actions">
+              <div class="rc-pdf">Download Report PDF</div>
+              <span>Get Report Access Card</span>
+              <span>POS Case Label</span>
+              <span>Email Report</span>
             </div>
-            <div class="fine">GIA report 6495581397</div>
           </div>
+          <div class="rc-rule">
+            <h3>Diamond Grading Report</h3>
+            <div class="sub">For Natural Diamond</div>
+            <h4>Grading Results</h4>
+            <table class="rc-tbl">
+              <tr><td>Shape</td><td>Round Brilliant</td></tr>
+              <tr><td>Carat Weight</td><td>3.01 carat</td></tr>
+              <tr><td>Color Grade</td><td>D</td></tr>
+              <tr><td>Clarity Grade</td><td>IF</td></tr>
+            </table>
+            <div class="rc-fade"></div>
+          </div>
+          <div class="rc-pad"></div>
         </div>
       </div>
     </div>
-    <div class="demo-cap">A sample product page. The button is the live embed.</div>
+    <div class="demo-cap">A mock of GIA Report Check. The GEM Sticker button is live.</div>
   </div>
 </div>
 
 <footer>
   <div class="wrap">
-    <span>GEM Sticker embed &middot; a GIA concept prototype.</span>
-    <span><a href="index.html">GEM Sticker</a> &nbsp;&middot;&nbsp; <a href="studio.html">GEM Studio</a></span>
+    <span>GEM Sticker &middot; a GIA concept prototype.</span>
+    <span><a href="index.html">GEM Studio</a> &nbsp;&middot;&nbsp; <a href="sticker.html">GEM Sticker</a></span>
   </div>
 </footer>
 
 <script src="embed.js"></script>
-<script>
-// Show the real hosted URL in the snippet
-const base = new URL('./', location.href).href.startsWith('http')
-  ? new URL('./', location.href).href
-  : 'https://rsm-aburda.github.io/GEM-Story/';
-document.querySelectorAll('.base').forEach(el => el.textContent = base);
-
-function setBtnTheme(theme, btn) {
-  document.querySelectorAll('.opt').forEach(b => b.classList.toggle('active', b === btn));
-  document.getElementById('themeAttr').innerHTML = theme === 'light'
-    ? ' <span class="a">data-gem-theme</span>=<span class="s">"light"</span>' : '';
-  // Re-mount the demo button with the new theme
-  const old = document.getElementById('demoBtn');
-  const fresh = old.cloneNode(false);
-  if (theme === 'light') fresh.setAttribute('data-gem-theme', 'light');
-  else fresh.removeAttribute('data-gem-theme');
-  old.replaceWith(fresh);
-  GEMSticker.scan();
-}
-
-function copyCode(id, btn) {
-  const pre = document.getElementById(id);
-  const text = Array.from(pre.childNodes).filter(n => n !== btn).map(n => n.textContent).join('');
-  navigator.clipboard.writeText(text).then(() => {
-    btn.textContent = 'Copied';
-    setTimeout(() => btn.textContent = 'Copy', 1400);
-  });
-}
-</script>
 </body>
 </html>
