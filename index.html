@@ -161,22 +161,6 @@
     .t-motion { width: 260px; height: 260px; right: 2%; top: 0;     rotate: 3deg;  z-index: 1; }
     .t-edu    { width: 240px; height: 170px; right: 10%; bottom: 0; rotate: -1.5deg; z-index: 3; }
 
-    /* Mini sticker overlay used on photo tiles */
-    .mini-sticker {
-      position: absolute;
-      left: 12px; right: 12px; bottom: 14px;
-      display: flex;
-      align-items: center;
-      background: rgba(10,8,6,0.82);
-      border: 1px solid rgba(212,175,106,0.2);
-      border-radius: 7px;
-      padding: 7px 9px;
-      backdrop-filter: blur(4px);
-    }
-    .mini-sticker .ms-logo { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; color: var(--gold); padding-right: 8px; border-right: 1px solid rgba(212,175,106,0.2); }
-    .mini-sticker .ms-stat { flex: 1; text-align: center; font-size: 10px; font-weight: 700; color: var(--ivory); }
-    .mini-sticker .ms-stat span { display: block; font-size: 6px; letter-spacing: 1px; color: var(--muted); font-weight: 400; text-transform: uppercase; }
-
     /* Motion tile: animated light sweep over a facet pattern */
     .motion-art {
       position: absolute; inset: 0;
@@ -312,7 +296,6 @@
     .pub .cap .lock { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); white-space: nowrap; opacity: 0; transform: translateX(-6px); transition: opacity 0.25s, transform 0.25s; }
     .pub:hover .cap .lock { opacity: 1; transform: none; }
     .pub .tag { z-index: 3; }
-    .pub .mini-sticker { bottom: 58px; }
     .pub .art-type .h { font-size: 26px; }
     .pub .art-type { padding-bottom: 64px; }
     @media (max-width: 900px) { .pub-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 170px; } }
@@ -823,12 +806,6 @@
         <div class="tile t-story">
           <img src="assets/Ring 2.png" alt="" />
           <span class="tag">Story &middot; 9:16</span>
-          <div class="mini-sticker">
-            <div class="ms-logo">GIA</div>
-            <div class="ms-stat">2.47<span>Carat</span></div>
-            <div class="ms-stat">D<span>Color</span></div>
-            <div class="ms-stat">VVS2<span>Clarity</span></div>
-          </div>
         </div>
         <div class="tile t-edu">
           <div class="edu-art">
@@ -1067,7 +1044,7 @@ const CAT_NAMES = {
 const ASSETS = [
   { t:'The 4Cs at a Glance',       cat:'fourcs',     fmt:['1:1','16:9'],        spec:'Poster · PNG, PDF',       art:'4c:all', isNew:true },
   { t:'Light Through the Stone',   cat:'motion',     fmt:['9:16','1:1','16:9'], spec:'MP4 · 8s loop',          art:'motion', isNew:true, premium:true },
-  { t:'Ring Story: Verified',      cat:'social',     fmt:['9:16'],              spec:'PNG · Canva template',   art:'photo:Ring 2.png', sticker:true, isNew:true },
+  { t:'Ring Story: Verified',      cat:'social',     fmt:['9:16'],              spec:'PNG · Canva template',   art:'photo:Ring 2.png', isNew:true },
   { t:'Color: The D-to-Z Scale',   cat:'fourcs',     fmt:['1:1','16:9'],        spec:'Carousel · 5 slides',     art:'4c:color' },
   { t:'Clarity: Inside the Stone', cat:'fourcs',     fmt:['1:1','9:16'],        spec:'Carousel · MP4',          art:'4c:clarity' },
   { t:'Report Reveal Bumper',      cat:'motion',     fmt:['16:9'],              spec:'MOV with alpha · 4s',    art:'motion', premium:true },
@@ -1077,7 +1054,7 @@ const ASSETS = [
   { t:'Carousel: Reading a Report',cat:'education',  fmt:['1:1'],               spec:'6 slides · PNG',         art:'type-light', k:'Education', h:'How to read<br><em>a GIA report</em>' },
   { t:'Story Trio',                cat:'social',     fmt:['9:16'],              spec:'3 stories · Figma',      art:'social', premium:true },
   { t:'Proposal Kit: Hero Loop',   cat:'campaign',   fmt:['9:16','16:9'],       spec:'MP4 · 10s',              art:'photo:ring 3.png', isNew:true, premium:true },
-  { t:'Proposal Kit: Post Set',    cat:'campaign',   fmt:['1:1'],               spec:'12 posts · PNG',         art:'photo:Ring 1.png', sticker:true, premium:true },
+  { t:'Proposal Kit: Post Set',    cat:'campaign',   fmt:['1:1'],               spec:'12 posts · PNG',         art:'photo:Ring 1.png', premium:true },
   { t:'Holiday Countdown',         cat:'campaign',   fmt:['9:16'],              spec:'Coming Nov 1',           art:'type-dark', k:'Campaign', h:'Holiday<br><em>countdown</em>' },
   { t:'Natural or Lab-Grown?',     cat:'education',  fmt:['1:1','16:9'],        spec:'Carousel · print card',  art:'type-light', k:'Education', h:'Natural or<br><em>lab-grown?</em>' },
   { t:'Case Card: Why GIA',        cat:'education',  fmt:['16:9'],              spec:'Print PDF · 5×7',        art:'photo:ring 4.png' },
@@ -1115,10 +1092,7 @@ function thumbHTML(a) {
     return `<div class="art-type ${tone}"><div class="k">${a.k}</div><div class="h">${a.h}</div></div>`;
   }
   const file = a.art.split(':')[1];
-  let html = `<img src="assets/${file}" alt="" loading="lazy" />`;
-  if (a.sticker) html += '<div class="mini-sticker"><div class="ms-logo">GIA</div>'
-    + '<div class="ms-stat">3.01<span>Carat</span></div><div class="ms-stat">D<span>Color</span></div><div class="ms-stat">IF<span>Clarity</span></div></div>';
-  return html;
+  return `<img src="assets/${file}" alt="" loading="lazy" />`;
 }
 
 // 4Cs thumbnails, drawn with CSS so they read at any size
