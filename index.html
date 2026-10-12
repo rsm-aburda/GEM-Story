@@ -159,6 +159,9 @@
     }
     .t-story  { width: 210px; height: 372px; left: 4%;  top: 40px;  rotate: -4deg; z-index: 2; }
     .t-motion { width: 260px; height: 260px; right: 2%; top: 0;     rotate: 3deg;  z-index: 1; }
+    .t-motion { cursor: pointer; }
+    .t-motion .tag { top: auto; bottom: 10px; }
+    .hero-clip { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .t-edu    { width: 240px; height: 170px; right: 10%; bottom: 0; rotate: -1.5deg; z-index: 3; }
 
     /* Motion tile: animated light sweep over a facet pattern */
@@ -309,7 +312,15 @@
     .make-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
     .make-ctl { display: flex; flex-direction: column; gap: 22px; }
     .ctl-block[hidden] { display: none; }
-    .ctl-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; }
+    .ctl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .ctl-row.one { grid-template-columns: 1fr; }
+    /* Checkerboard behind a transparent preview */
+    .make-stage canvas.clear {
+      background-color: #2a2418;
+      background-image: linear-gradient(45deg, #1d1810 25%, transparent 25%), linear-gradient(-45deg, #1d1810 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1d1810 75%), linear-gradient(-45deg, transparent 75%, #1d1810 75%);
+      background-size: 22px 22px; background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+    }
     @media (max-width: 480px) { .ctl-row { grid-template-columns: 1fr; gap: 22px; } }
     .ctl-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
     .ctl-label output { font-size: 18px; letter-spacing: 0.5px; text-transform: none; color: var(--gold-lt); font-style: italic; }
@@ -345,9 +356,12 @@
     .pills button.on { border-color: var(--gold); color: var(--gold); background: #231B0A; }
 
     .make-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-    .make-actions .btn-gold { min-width: 190px; position: relative; overflow: hidden; }
-    .make-actions .btn-gold::before { content: ''; position: absolute; inset: 0; width: var(--prog, 0%); background: rgba(255,248,230,0.28); transition: width 0.15s linear; }
-    .make-actions .btn-gold span { position: relative; }
+    .make-actions .btn-gold { min-width: 180px; }
+    .make-actions #mkReplay { padding-left: 16px; padding-right: 16px; }
+    .make-actions .btn { position: relative; overflow: hidden; }
+    .make-actions .btn[hidden] { display: none; }
+    .make-actions .btn::before { content: ''; position: absolute; inset: 0; width: var(--prog, 0%); background: rgba(255,248,230,0.28); transition: width 0.15s linear; }
+    .make-actions .btn span { position: relative; }
     .make-actions .btn-gold[disabled] { cursor: progress; }
     .make-fine { font-size: 11px; color: var(--muted); font-style: italic; }
 
@@ -859,10 +873,10 @@
       </div>
 
       <div class="collage" aria-hidden="true">
-        <div class="tile t-motion">
+        <div class="tile t-motion" onclick="document.getElementById('create').scrollIntoView({ behavior: 'smooth' })">
           <div class="motion-art"></div>
-          <span class="tag">Motion &middot; MP4</span>
-          <span class="play"></span>
+          <canvas class="hero-clip" id="heroClip"></canvas>
+          <span class="tag">4Cs Motion &middot; Live</span>
         </div>
         <div class="tile t-story">
           <img src="assets/Ring 2.png" alt="" />
@@ -955,6 +969,16 @@
               </div>
             </div>
             <div class="ctl-block">
+              <div class="ctl-label">Background</div>
+              <div class="seg" id="mkBg">
+                <button data-v="dark" class="on">Dark</button>
+                <button data-v="clear">Transparent</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctl-row one">
+            <div class="ctl-block">
               <div class="ctl-label">Speed</div>
               <div class="seg" id="mkSpeed">
                 <button data-v="0.75">Slow</button>
@@ -975,9 +999,10 @@
 
           <div class="make-actions">
             <button class="btn btn-gold" id="mkExport"><span>Download MP4</span></button>
+            <button class="btn btn-line" id="mkGreen" hidden><span>Green-screen MP4</span></button>
             <button class="btn btn-line" id="mkReplay">Replay</button>
           </div>
-          <p class="make-fine">1080 wide, 30 fps, 5 to 13 seconds depending on speed. Grades you enter here are illustrative and aren&#39;t verified by GIA.</p>
+          <p class="make-fine">1080 wide, 30 fps, 5 to 13 seconds depending on speed. Transparent saves a PNG of the final frame, or a green-screen MP4 to key out in CapCut, InShot or Premiere. Grades you enter here are illustrative and aren&#39;t verified by GIA.</p>
         </div>
 
         <div class="make-stage rv" style="--i:2" id="mkStage">
@@ -1499,7 +1524,7 @@ function toast(msg) {
 (function () {
   const M = window.FourCsMotion;
   if (!M) return;
-  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'on', gem: true, speedSel: '1', speed: 1 };
+  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'on', gem: true, speedSel: '1', speed: 1, bg: 'dark', transparent: false };
   const $ = id => document.getElementById(id);
   const canvas = $('mkCanvas'), stage = $('mkStage'), ctx = canvas.getContext('2d');
   let t0 = performance.now(), playing = !REDUCED, visible = false, exporting = false;
@@ -1529,6 +1554,11 @@ function toast(msg) {
   pick('mkFmt', 'fmt', fit);
   pick('mkGem', 'gemSel', () => state.gem = state.gemSel === 'on');
   pick('mkSpeed', 'speedSel', () => state.speed = parseFloat(state.speedSel));
+  pick('mkBg', 'bg', () => {
+    state.transparent = state.bg === 'clear';
+    canvas.classList.toggle('clear', state.transparent);
+    exportLabel();
+  });
   pick('mkColor', 'color', () => $('mkColorOut').textContent = state.color);
   pick('mkClarity', 'clarity', () => $('mkClarityOut').textContent = state.clarity);
   pick('mkCut', 'cut', () => $('mkCutOut').textContent = state.cut);
@@ -1598,36 +1628,86 @@ function toast(msg) {
   canvas.addEventListener('click', () => { playing = true; t0 = performance.now(); });
   $('mkReplay').addEventListener('click', () => { playing = true; t0 = performance.now(); });
 
-  const exportBtn = $('mkExport');
-  exportBtn.addEventListener('click', async () => {
+  const exportBtn = $('mkExport'), greenBtn = $('mkGreen');
+  // Transparent mode: the main button saves a PNG still, the second one a green-screen MP4
+  function exportLabel() {
+    exportBtn.querySelector('span').textContent = state.transparent ? 'Download PNG' : 'Download MP4';
+    greenBtn.hidden = !state.transparent;
+  }
+  function save(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  async function renderVideo(btn, opts) {
     if (exporting) return;
     exporting = true;
-    exportBtn.disabled = true;
-    const label = exportBtn.querySelector('span');
-    const setProg = p => { exportBtn.style.setProperty('--prog', Math.round(p * 100) + '%'); label.textContent = 'Rendering ' + Math.round(p * 100) + '%'; };
+    exportBtn.disabled = greenBtn.disabled = true;
+    const label = btn.querySelector('span');
+    const before = label.textContent;
+    const setProg = p => { btn.style.setProperty('--prog', Math.round(p * 100) + '%'); label.textContent = 'Rendering ' + Math.round(p * 100) + '%'; };
     setProg(0);
     try {
-      const snap = Object.assign({}, state);
+      const snap = Object.assign({}, state, opts);
       const { blob, ext } = await M.exportClip(snap.clip, snap.fmt, snap, setProg);
-      const name = `gia-4cs-${snap.clip}-${snap.fmt}.${ext}`;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast(ext === 'mp4' ? 'Your MP4 is downloading.' : 'Saved as WebM. MP4 export needs a newer browser.');
+      save(blob, `gia-4cs-${snap.clip}-${snap.fmt}${snap.greenScreen ? '-greenscreen' : ''}.${ext}`);
+      toast(snap.greenScreen ? 'Green-screen MP4 downloading. Key out the green in your editor.'
+        : ext === 'mp4' ? 'Your MP4 is downloading.' : 'Saved as WebM. MP4 export needs a newer browser.');
     } catch (e) {
       console.error(e);
       toast("Couldn't render that clip in this browser.");
     } finally {
       exporting = false;
-      exportBtn.disabled = false;
-      exportBtn.style.setProperty('--prog', '0%');
-      label.textContent = 'Download MP4';
+      exportBtn.disabled = greenBtn.disabled = false;
+      btn.style.setProperty('--prog', '0%');
+      label.textContent = before;
     }
+  }
+
+  exportBtn.addEventListener('click', async () => {
+    if (!state.transparent) return renderVideo(exportBtn, { transparent: false });
+    const blob = await M.stillPNG(state.clip, state.fmt, Object.assign({}, state));
+    save(blob, `gia-4cs-${state.clip}-${state.fmt}.png`);
+    toast('Transparent PNG downloading.');
   });
+  greenBtn.addEventListener('click', () => renderVideo(greenBtn, { transparent: false, greenScreen: true }));
+  exportLabel();
 
   draw();
+})();
+
+// ── Hero tile: the 4Cs clips playing live, one after another ─────────────────
+(function () {
+  const M = window.FourCsMotion, canvas = document.getElementById('heroClip');
+  if (!M || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  const clips = ['carat', 'color', 'clarity', 'cut'];
+  const stone = { carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gem: true, speed: 1.2 };
+  const [W, H] = M.FORMATS.square;
+  let start = performance.now(), idx = 0;
+
+  function size() {
+    const px = canvas.clientWidth * (window.devicePixelRatio || 1);
+    canvas.width = canvas.height = Math.round(Math.min(px, W));
+  }
+  function paint(t) {
+    const s = canvas.width / W;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    M.render(ctx, clips[idx], t, W, H, stone);
+  }
+  new ResizeObserver(() => { size(); paint(REDUCED ? 99 : 0); }).observe(canvas);
+
+  if (REDUCED) return;
+  (function loop(now) {
+    const dur = M.duration(clips[idx], stone.speed) + 0.6;
+    let t = (now - start) / 1000;
+    if (t > dur) { idx = (idx + 1) % clips.length; start = now; t = 0; }
+    if (!document.hidden) paint(Math.min(t, dur - 0.6));
+    requestAnimationFrame(loop);
+  })(performance.now());
 })();
 </script>
 </body>

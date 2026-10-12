@@ -77,7 +77,7 @@
 
   // ── Layout: stack blocks top to bottom, sharing spare space as gaps ────────
   function frame(H) {
-    const top = 210, bottom = H - 170;
+    const top = 240, bottom = H - 150;
     const sc = clamp((bottom - top) / 1300, 0.6, 1);
     return { top, bottom, sc };
   }
@@ -95,7 +95,12 @@
   const typeScale = (s, sc) => sc * (s.gem === false ? 1.3 : 1);
 
   // ── Shared drawing ─────────────────────────────────────────────────────────
+  let transparent = false, keyColor = null;
+  const GREEN = "#00B140";
   function background(ctx, W, H, t) {
+    // Transparent and green-screen clips keep only the content, for layering in an editor
+    if (keyColor) { ctx.fillStyle = keyColor; ctx.fillRect(0, 0, W, H); return; }
+    if (transparent) { ctx.clearRect(0, 0, W, H); return; }
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, P.bg0); g.addColorStop(1, P.bg1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -113,10 +118,26 @@
     const a = outCubic(seg(t, 0.1, 0.8));
     ctx.save();
     ctx.globalAlpha = a;
+    // Lockup: "4Cs by" set beside the GIA logo, centered as one unit
+    const y = 116, gap = 18;
+    ctx.font = `italic 400 46px ${SERIF}`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const words = '4Cs by', tw = ctx.measureText(words).width;
+    const lh = 44, lw = logoOK ? lh * (98 / 32) : 0;
+    ctx.save();
+    ctx.font = `700 40px ${SERIF}`;
+    const fw = logoOK ? 0 : ctx.measureText('GIA').width + 18;
+    ctx.restore();
+    const x = W / 2 - (tw + gap + (lw || fw)) / 2;
+    ctx.fillStyle = P.ivory;
+    ctx.fillText(words, x, y);
+    if (logoOK) ctx.drawImage(logo, x + tw + gap, y - lh / 2 - 2, lw, lh);
+    else { ctx.font = `700 40px ${SERIF}`; spaced(ctx, 'GIA', x + tw + gap, y, 6, 'left'); }
+    // Clip name underneath
     ctx.fillStyle = P.gold;
-    ctx.font = `400 30px ${SERIF}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    spaced(ctx, ('The 4Cs  ' + String.fromCharCode(183) + '  ' + label).toUpperCase(), W / 2, 118, 7);
+    ctx.font = `400 28px ${SERIF}`;
+    ctx.textAlign = 'center';
+    spaced(ctx, label.toUpperCase(), W / 2, y + 66, 8);
     ctx.restore();
   }
 
@@ -124,18 +145,9 @@
     const a = outCubic(seg(t, 0.3, 1.1));
     ctx.save();
     ctx.globalAlpha = a;
-    const y = H - 110;
-    if (logoOK) {
-      const h = 40, w = h * (98 / 32);
-      ctx.drawImage(logo, 96, y - h / 2, w, h);
-    } else {
-      ctx.fillStyle = P.ivory; ctx.font = `700 34px ${SERIF}`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      spaced(ctx, 'GIA', 96, y, 6, 'left');
-    }
     ctx.fillStyle = P.muted; ctx.font = `italic 26px ${SERIF}`;
-    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.fillText('Illustrative grades, for education', W - 96, y);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Illustrative grades, for education', W / 2, H - 100);
     ctx.restore();
   }
 
@@ -188,10 +200,12 @@
     if (fill > 0) {
       ctx.save();
       ctx.globalAlpha = fill;
-      // Soft shadow under the stone
-      const sh = ctx.createRadialGradient(cx, cy + r * 0.1, r * 0.6, cx, cy + r * 0.1, r * 1.35);
-      sh.addColorStop(0, 'rgba(0,0,0,0.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy + r * 0.1, r * 1.35, 0, 7); ctx.fill();
+      // Soft shadow under the stone (left out when the clip will be layered)
+      if (!transparent && !keyColor) {
+        const sh = ctx.createRadialGradient(cx, cy + r * 0.1, r * 0.6, cx, cy + r * 0.1, r * 1.35);
+        sh.addColorStop(0, 'rgba(0,0,0,0.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy + r * 0.1, r * 1.35, 0, 7); ctx.fill();
+      }
 
       const sweep = t * 0.9;
       geo.facets.forEach((f, i) => {
@@ -473,7 +487,7 @@
   }
 
   function drawCut(ctx, t, W, H, s) {
-    background(ctx, W, H, t); header(ctx, W, 'Cut', t);
+    background(ctx, W, H, t);
     const { top, bottom, sc } = frame(H);
     const R = 230 * sc, gem = s.gem !== false, z = typeScale(s, sc);
     const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
@@ -504,6 +518,8 @@
       stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), light: lerp(1, power + 0.15, seg(t, 2.2, 3.6)), color: s.color });
       twinkles(ctx, cx, cy, R, t, seg(t, 3.2, 4) * power, Math.round(3 + 6 * power));
     }
+    // Header after the rays so they pass behind it
+    header(ctx, W, 'Cut', t);
 
     const ra = rise(t, 0.8, 1.6);
     const shown = CUTS[Math.round(ki * inOutCubic(seg(t, 1.6, 3.6)))];
@@ -565,10 +581,17 @@
 
   function render(ctx, clip, t, W, H, stoneData) {
     ctx.save();
+    transparent = !!stoneData.transparent;
+    keyColor = stoneData.greenScreen ? GREEN : null;
     DRAW[clip](ctx, t * (stoneData.speed || 1), W, H, stoneData);
     // Fade from black at the very start so loops and exports open cleanly
     const fin = 1 - seg(t, 0, 0.35);
-    if (fin > 0) { ctx.fillStyle = `rgba(11,9,6,${fin})`; ctx.fillRect(0, 0, W, H); }
+    if (fin > 0) {
+      // On a transparent clip, fade the content in from clear instead of from black
+      if (transparent && !keyColor) ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = keyColor ? `rgba(0,177,64,${fin})` : transparent ? `rgba(0,0,0,${fin})` : `rgba(11,9,6,${fin})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.restore();
   }
 
@@ -673,5 +696,15 @@
     throw new Error('This browser cannot record video.');
   }
 
-  window.FourCsMotion = { COLORS, CLARITY, CUTS, CLIPS, FORMATS, CARAT_MIN, CARAT_MAX, render, exportClip, tint, duration };
+  // Browsers can't encode video with an alpha channel yet, so the transparent
+  // option saves the finished frame as a PNG with real transparency.
+  function stillPNG(clip, fmt, stoneData) {
+    const [W, H] = FORMATS[fmt];
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    render(cv.getContext('2d'), clip, duration(clip, stoneData.speed), W, H, stoneData);
+    return new Promise(res => cv.toBlob(res, 'image/png'));
+  }
+
+  window.FourCsMotion = { COLORS, CLARITY, CUTS, CLIPS, FORMATS, CARAT_MIN, CARAT_MAX, render, exportClip, stillPNG, tint, duration };
 })();
