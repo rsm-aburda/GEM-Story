@@ -313,7 +313,6 @@
     .make-ctl { display: flex; flex-direction: column; gap: 22px; }
     .ctl-block[hidden] { display: none; }
     .ctl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .ctl-row.one { grid-template-columns: 1fr; }
     /* Checkerboard behind a transparent preview */
     .make-stage canvas.clear {
       background-color: #2a2418;
@@ -921,8 +920,8 @@
   <section id="create" class="make">
     <div class="wrap">
       <div class="make-intro rv">
-        <div class="eyebrow">4Cs Motion &middot; Try it</div>
-        <h2 class="sec-title">Set the grades.<br><em>Get the clip.</em></h2>
+        <div class="eyebrow">Try it &middot; Free to download</div>
+        <h2 class="sec-title">4Cs Motion<br><em>Animations.</em></h2>
         <p>Pick a C, dial in the grade, and download a motion graphic sized for stories and feeds. No design tools, no editing.</p>
       </div>
 
@@ -962,22 +961,12 @@
 
           <div class="ctl-row">
             <div class="ctl-block">
-              <div class="ctl-label">Gem</div>
-              <div class="seg" id="mkGem">
-                <button data-v="on" class="on">Show</button>
-                <button data-v="off">Type only</button>
-              </div>
-            </div>
-            <div class="ctl-block">
               <div class="ctl-label">Background</div>
               <div class="seg" id="mkBg">
                 <button data-v="dark" class="on">Dark</button>
                 <button data-v="clear">Transparent</button>
               </div>
             </div>
-          </div>
-
-          <div class="ctl-row one">
             <div class="ctl-block">
               <div class="ctl-label">Speed</div>
               <div class="seg" id="mkSpeed">
@@ -1524,7 +1513,7 @@ function toast(msg) {
 (function () {
   const M = window.FourCsMotion;
   if (!M) return;
-  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'on', gem: true, speedSel: '1', speed: 1, bg: 'dark', transparent: false };
+  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gem: true, speedSel: '1', speed: 1, bg: 'dark', transparent: false };
   const $ = id => document.getElementById(id);
   const canvas = $('mkCanvas'), stage = $('mkStage'), ctx = canvas.getContext('2d');
   let t0 = performance.now(), playing = !REDUCED, visible = false, exporting = false;
@@ -1552,7 +1541,6 @@ function toast(msg) {
   }
   pick('mkClip', 'clip', layout);
   pick('mkFmt', 'fmt', fit);
-  pick('mkGem', 'gemSel', () => state.gem = state.gemSel === 'on');
   pick('mkSpeed', 'speedSel', () => state.speed = parseFloat(state.speedSel));
   pick('mkBg', 'bg', () => {
     state.transparent = state.bg === 'clear';
