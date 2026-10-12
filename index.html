@@ -309,6 +309,8 @@
     .make-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
     .make-ctl { display: flex; flex-direction: column; gap: 22px; }
     .ctl-block[hidden] { display: none; }
+    .ctl-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; }
+    @media (max-width: 480px) { .ctl-row { grid-template-columns: 1fr; gap: 22px; } }
     .ctl-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
     .ctl-label output { font-size: 18px; letter-spacing: 0.5px; text-transform: none; color: var(--gold-lt); font-style: italic; }
 
@@ -944,6 +946,24 @@
             <div class="pills" id="mkCut"></div>
           </div>
 
+          <div class="ctl-row">
+            <div class="ctl-block">
+              <div class="ctl-label">Gem</div>
+              <div class="seg" id="mkGem">
+                <button data-v="on" class="on">Show</button>
+                <button data-v="off">Type only</button>
+              </div>
+            </div>
+            <div class="ctl-block">
+              <div class="ctl-label">Speed</div>
+              <div class="seg" id="mkSpeed">
+                <button data-v="0.75">Slow</button>
+                <button data-v="1" class="on">Normal</button>
+                <button data-v="1.4">Fast</button>
+              </div>
+            </div>
+          </div>
+
           <div class="ctl-block">
             <div class="ctl-label">Format</div>
             <div class="seg" id="mkFmt">
@@ -957,7 +977,7 @@
             <button class="btn btn-gold" id="mkExport"><span>Download MP4</span></button>
             <button class="btn btn-line" id="mkReplay">Replay</button>
           </div>
-          <p class="make-fine">1080 wide, 30 fps, 7 to 10 seconds. Grades you enter here are illustrative and aren&#39;t verified by GIA.</p>
+          <p class="make-fine">1080 wide, 30 fps, 5 to 13 seconds depending on speed. Grades you enter here are illustrative and aren&#39;t verified by GIA.</p>
         </div>
 
         <div class="make-stage rv" style="--i:2" id="mkStage">
@@ -1479,7 +1499,7 @@ function toast(msg) {
 (function () {
   const M = window.FourCsMotion;
   if (!M) return;
-  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent' };
+  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'on', gem: true, speedSel: '1', speed: 1 };
   const $ = id => document.getElementById(id);
   const canvas = $('mkCanvas'), stage = $('mkStage'), ctx = canvas.getContext('2d');
   let t0 = performance.now(), playing = !REDUCED, visible = false, exporting = false;
@@ -1507,6 +1527,8 @@ function toast(msg) {
   }
   pick('mkClip', 'clip', layout);
   pick('mkFmt', 'fmt', fit);
+  pick('mkGem', 'gemSel', () => state.gem = state.gemSel === 'on');
+  pick('mkSpeed', 'speedSel', () => state.speed = parseFloat(state.speedSel));
   pick('mkColor', 'color', () => $('mkColorOut').textContent = state.color);
   pick('mkClarity', 'clarity', () => $('mkClarityOut').textContent = state.clarity);
   pick('mkCut', 'cut', () => $('mkCutOut').textContent = state.cut);
@@ -1547,7 +1569,7 @@ function toast(msg) {
   function restart() { t0 = performance.now(); if (REDUCED) playing = false; draw(); }
 
   function currentT() {
-    const dur = M.CLIPS[state.clip].dur;
+    const dur = M.duration(state.clip, state.speed);
     if (!playing) return REDUCED ? dur - 0.5 : 0;
     // Hold the last frame for a beat, then loop
     return Math.min(((performance.now() - t0) / 1000) % (dur + 1.2), dur);
@@ -1558,7 +1580,7 @@ function toast(msg) {
     const t = currentT();
     ctx.setTransform(canvas._px, 0, 0, canvas._px, 0, 0);
     M.render(ctx, state.clip, t, W, H, state);
-    $('mkTime').style.width = (t / M.CLIPS[state.clip].dur * 100) + '%';
+    $('mkTime').style.width = (t / M.duration(state.clip, state.speed) * 100) + '%';
   }
 
   (function loop() {

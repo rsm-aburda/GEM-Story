@@ -81,14 +81,18 @@
     const sc = clamp((bottom - top) / 1300, 0.6, 1);
     return { top, bottom, sc };
   }
+  // A zero-height block (the gem when it's hidden) takes no space and no gap
   function stack(heights, top, bottom) {
     const total = heights.reduce((a, b) => a + b, 0);
-    const gap = Math.max(0, (bottom - top - total) / (heights.length + 1));
+    const n = heights.filter(h => h > 0).length;
+    const gap = Math.max(0, (bottom - top - total) / (n + 1));
     const ys = [];
     let y = top + gap;
-    heights.forEach(h => { ys.push(y); y += h + gap; });
+    heights.forEach(h => { ys.push(y); if (h > 0) y += h + gap; });
     return ys;
   }
+  // Type scale for the grade block: bigger when there's no gem above it
+  const typeScale = (s, sc) => sc * (s.gem === false ? 1.3 : 1);
 
   // ── Shared drawing ─────────────────────────────────────────────────────────
   function background(ctx, W, H, t) {
@@ -315,30 +319,31 @@
   function drawCarat(ctx, t, W, H, s) {
     background(ctx, W, H, t); header(ctx, W, 'Carat', t);
     const { top, bottom, sc } = frame(H);
-    const R = 250 * sc;
-    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 130 * sc], top, bottom);
+    const R = 250 * sc, gem = s.gem !== false, z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
 
     const count = outQuint(seg(t, 0.9, 3.6));
-    const grow = outBack(seg(t, 0.5, 2.6));
-    const r = R * lerp(0.55, 1, grow) * lerp(0.82, 1, caratPos(s.carat));
-    stone(ctx, cx, cy, r, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.4)), color: s.color });
-    twinkles(ctx, cx, cy, r, t, seg(t, 2.6, 3.4));
+    if (gem) {
+      const grow = outBack(seg(t, 0.5, 2.6));
+      const r = R * lerp(0.55, 1, grow) * lerp(0.82, 1, caratPos(s.carat));
+      stone(ctx, cx, cy, r, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.4)), color: s.color });
+      twinkles(ctx, cx, cy, r, t, seg(t, 2.6, 3.4));
+    }
 
     const v = (s.carat * count).toFixed(2);
     const ra = rise(t, 0.8, 1.6);
     ctx.save();
-    ctx.globalAlpha = ra.a;
-    ctx.font = `400 ${210 * sc}px ${SERIF}`;
+    ctx.font = `400 ${210 * z}px ${SERIF}`;
     const numW = ctx.measureText(s.carat.toFixed(2)).width;
-    ctx.font = `italic 400 ${70 * sc}px ${SERIF}`;
+    ctx.font = `italic 400 ${70 * z}px ${SERIF}`;
     const unitW = ctx.measureText(' ct').width;
     ctx.restore();
     const left = cx - (numW + unitW) / 2;
-    bigText(ctx, v, left + numW, yNum + 190 * sc + ra.dy, 210 * sc, ra.a, { align: 'right' });
-    bigText(ctx, ' ct', left + numW, yNum + 190 * sc + ra.dy, 70 * sc, ra.a, { align: 'left', italic: true, color: P.goldLt });
+    bigText(ctx, v, left + numW, yNum + 190 * z + ra.dy, 210 * z, ra.a, { align: 'right' });
+    bigText(ctx, ' ct', left + numW, yNum + 190 * z + ra.dy, 70 * z, ra.a, { align: 'left', italic: true, color: P.goldLt });
     const sub = rise(t, 3.4, 4.2);
-    bigText(ctx, 'Weight, not size. One carat is 0.2 grams.', cx, yNum + 270 * sc + sub.dy * 0.5, 34 * sc, sub.a, { italic: true, color: P.body });
+    bigText(ctx, 'Weight, not size. One carat is 0.2 grams.', cx, yNum + 270 * z + sub.dy * 0.5, 34 * z, sub.a, { italic: true, color: P.body });
 
     const ticks = [0.5, 1, 2, 3, 4, 5].map(c => ({ t: c + '', p: caratPos(c) }));
     scale(ctx, 150, yScale + 40 * sc, W - 300, ticks, caratPos(s.carat), count, { appear: outCubic(seg(t, 1.2, 2.2)), sc });
@@ -348,20 +353,22 @@
   function drawColor(ctx, t, W, H, s) {
     background(ctx, W, H, t); header(ctx, W, 'Color', t);
     const { top, bottom, sc } = frame(H);
-    const R = 230 * sc;
-    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 150 * sc], top, bottom);
+    const R = 230 * sc, gem = s.gem !== false, z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 150 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const gi = COLORS.indexOf(s.color);
 
     const k = inOutCubic(seg(t, 1.4, 3.8));
     const shown = COLORS[Math.round(gi * k)];
-    stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: shown });
-    twinkles(ctx, cx, cy, R, t, seg(t, 3.6, 4.4));
+    if (gem) {
+      stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: shown });
+      twinkles(ctx, cx, cy, R, t, seg(t, 3.6, 4.4));
+    }
 
     const ra = rise(t, 0.8, 1.6);
-    bigText(ctx, shown, cx, yNum + 200 * sc + ra.dy, 230 * sc, ra.a);
+    bigText(ctx, shown, cx, yNum + 200 * z + ra.dy, 230 * z, ra.a);
     const sub = rise(t, 3.8, 4.6);
-    bigText(ctx, COLOR_GROUP(s.color), cx, yNum + 280 * sc + sub.dy * 0.5, 40 * sc, sub.a, { italic: true, color: P.goldLt });
+    bigText(ctx, COLOR_GROUP(s.color), cx, yNum + 280 * z + sub.dy * 0.5, 40 * z, sub.a, { italic: true, color: P.goldLt });
 
     // Tinted D to Z strip
     const x = 120, w = W - 240, y = yScale + 30 * sc, h = 46 * sc;
@@ -419,18 +426,19 @@
   function drawClarity(ctx, t, W, H, s) {
     background(ctx, W, H, t); header(ctx, W, 'Clarity', t);
     const { top, bottom, sc } = frame(H);
-    const R = 240 * sc;
-    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 130 * sc], top, bottom);
+    const R = 240 * sc, gem = s.gem !== false, z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const ci = CLARITY.indexOf(s.clarity);
-    const so = { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: 'E' };
-    stone(ctx, cx, cy, R, t, so);
     const inc = inclusionsOf(s, cx, cy, R);
-    drawInclusions(ctx, inc, 0.5 * seg(t, 2.0, 2.6));
+    if (gem) {
+      stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: 'E' });
+      drawInclusions(ctx, inc, 0.5 * seg(t, 2.0, 2.6));
+    }
 
     // Loupe sweeps across, magnifying what it passes over
     const lk = inOutCubic(seg(t, 1.8, 4.6));
-    if (lk > 0) {
+    if (gem && lk > 0) {
       const ang = lerp(-2.6, 0.6, lk);
       const lx = cx + Math.cos(ang) * R * 0.42;
       const ly = cy + Math.sin(ang) * R * 0.42;
@@ -455,9 +463,9 @@
 
     const ra = rise(t, 0.8, 1.6);
     const shown = CLARITY[Math.round(ci * inOutCubic(seg(t, 1.4, 3.6)))];
-    bigText(ctx, shown, cx, yNum + 190 * sc + ra.dy, 190 * sc, ra.a);
+    bigText(ctx, shown, cx, yNum + 190 * z + ra.dy, 190 * z, ra.a);
     const sub = rise(t, 3.8, 4.6);
-    bigText(ctx, CLARITY_NAME[s.clarity], cx, yNum + 270 * sc + sub.dy * 0.5, 38 * sc, sub.a, { italic: true, color: P.goldLt });
+    bigText(ctx, CLARITY_NAME[s.clarity], cx, yNum + 270 * z + sub.dy * 0.5, 38 * z, sub.a, { italic: true, color: P.goldLt });
 
     const labels = CLARITY.map((c, i) => ({ t: ['FL', 'VVS1', 'VS1', 'SI1', 'I1', 'I3'].includes(c) ? c : '', p: i / (CLARITY.length - 1) }));
     scale(ctx, 140, yScale + 40 * sc, W - 280, labels, ci / (CLARITY.length - 1), inOutCubic(seg(t, 1.4, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ci, sc, fontSize: 22 });
@@ -467,8 +475,8 @@
   function drawCut(ctx, t, W, H, s) {
     background(ctx, W, H, t); header(ctx, W, 'Cut', t);
     const { top, bottom, sc } = frame(H);
-    const R = 230 * sc;
-    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 130 * sc], top, bottom);
+    const R = 230 * sc, gem = s.gem !== false, z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const ki = CUTS.indexOf(s.cut);
     const power = [1, 0.8, 0.6, 0.42, 0.28][ki];
@@ -476,7 +484,7 @@
 
     // Light return: rays burst out of the stone once the facets are in
     const rk = outCubic(seg(t, 2.2, 3.6));
-    if (rk > 0) {
+    if (gem && rk > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < rays; i++) {
@@ -492,14 +500,16 @@
       }
       ctx.restore();
     }
-    stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), light: lerp(1, power + 0.15, seg(t, 2.2, 3.6)), color: s.color });
-    twinkles(ctx, cx, cy, R, t, seg(t, 3.2, 4) * power, Math.round(3 + 6 * power));
+    if (gem) {
+      stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), light: lerp(1, power + 0.15, seg(t, 2.2, 3.6)), color: s.color });
+      twinkles(ctx, cx, cy, R, t, seg(t, 3.2, 4) * power, Math.round(3 + 6 * power));
+    }
 
     const ra = rise(t, 0.8, 1.6);
     const shown = CUTS[Math.round(ki * inOutCubic(seg(t, 1.6, 3.6)))];
-    bigText(ctx, shown, cx, yNum + 180 * sc + ra.dy, 140 * sc, ra.a);
+    bigText(ctx, shown, cx, yNum + 180 * z + ra.dy, 140 * z, ra.a);
     const sub = rise(t, 3.8, 4.6);
-    bigText(ctx, 'How well the stone returns light', cx, yNum + 260 * sc + sub.dy * 0.5, 36 * sc, sub.a, { italic: true, color: P.goldLt });
+    bigText(ctx, 'How well the stone returns light', cx, yNum + 260 * z + sub.dy * 0.5, 36 * z, sub.a, { italic: true, color: P.goldLt });
 
     const labels = CUTS.map((c, i) => ({ t: c, p: i / (CUTS.length - 1) }));
     scale(ctx, 160, yScale + 40 * sc, W - 320, labels, ki / (CUTS.length - 1), inOutCubic(seg(t, 1.6, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ki, sc, fontSize: 22 });
@@ -509,12 +519,15 @@
   function drawAll(ctx, t, W, H, s) {
     background(ctx, W, H, t); header(ctx, W, 'Spec card', t);
     const { top, bottom, sc } = frame(H);
+    const gem = s.gem !== false;
     const R = 210 * sc;
-    const rowH = 190 * sc;
-    const [yStone, yRows] = stack([R * 2.2, rowH * 4], top, bottom);
+    const zs = sc * (gem ? 1 : 1.25), rowH = 190 * zs;
+    const [yStone, yRows] = stack([gem ? R * 2.2 : 0, rowH * 4], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.1;
-    stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), color: s.color });
-    twinkles(ctx, cx, cy, R, t, seg(t, 6.2, 7));
+    if (gem) {
+      stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), color: s.color });
+      twinkles(ctx, cx, cy, R, t, seg(t, 6.2, 7));
+    }
 
     const rows = [
       { k: 'Carat',   v: c => (s.carat * c).toFixed(2) + ' ct', pos: caratPos(s.carat) },
@@ -524,32 +537,35 @@
     ];
     const x0 = 130, x1 = W - 130;
     rows.forEach((row, i) => {
-      const t0 = 2.0 + i * 0.9;
+      const t0 = (gem ? 2.0 : 0.6) + i * 0.9;
       const ap = rise(t, t0, t0 + 0.7);
       const c = inOutCubic(seg(t, t0 + 0.2, t0 + 1.6));
       const y = yRows + i * rowH + ap.dy * 0.5;
       ctx.save();
       ctx.globalAlpha = ap.a;
-      ctx.fillStyle = P.gold; ctx.font = `400 ${28 * sc}px ${SERIF}`; ctx.textBaseline = "alphabetic";
-      spaced(ctx, row.k.toUpperCase(), x0, y + 64 * sc, 6, "left");
-      ctx.fillStyle = P.ivory; ctx.font = `400 ${84 * sc}px ${SERIF}`; ctx.textAlign = "right";
-      ctx.fillText(row.v(c), x1, y + 80 * sc);
+      ctx.fillStyle = P.gold; ctx.font = `400 ${28 * zs}px ${SERIF}`; ctx.textBaseline = "alphabetic";
+      spaced(ctx, row.k.toUpperCase(), x0, y + 64 * zs, 6, "left");
+      ctx.fillStyle = P.ivory; ctx.font = `400 ${84 * zs}px ${SERIF}`; ctx.textAlign = "right";
+      ctx.fillText(row.v(c), x1, y + 80 * zs);
       if (row.note) {
-        ctx.fillStyle = P.muted; ctx.font = `italic ${26 * sc}px ${SERIF}`; ctx.textAlign = 'left';
+        ctx.fillStyle = P.muted; ctx.font = `italic ${26 * zs}px ${SERIF}`; ctx.textAlign = 'left';
         ctx.globalAlpha = ap.a * seg(t, t0 + 1.4, t0 + 2);
-        ctx.fillText(row.note, x0, y + 106 * sc);
+        ctx.fillText(row.note, x0, y + 106 * zs);
       }
       ctx.restore();
-      scale(ctx, x0, y + 150 * sc, x1 - x0, [], row.pos, c, { appear: ap.a, sc: sc * 0.75 });
+      scale(ctx, x0, y + 150 * zs, x1 - x0, [], row.pos, c, { appear: ap.a, sc: zs * 0.75 });
     });
     footer(ctx, W, H, t);
   }
 
   const DRAW = { carat: drawCarat, color: drawColor, clarity: drawClarity, cut: drawCut, all: drawAll };
 
+  // Length of a clip in seconds at a given speed (1 is normal)
+  const duration = (clip, speed = 1) => CLIPS[clip].dur / speed;
+
   function render(ctx, clip, t, W, H, stoneData) {
     ctx.save();
-    DRAW[clip](ctx, t, W, H, stoneData);
+    DRAW[clip](ctx, t * (stoneData.speed || 1), W, H, stoneData);
     // Fade from black at the very start so loops and exports open cleanly
     const fin = 1 - seg(t, 0, 0.35);
     if (fin > 0) { ctx.fillStyle = `rgba(11,9,6,${fin})`; ctx.fillRect(0, 0, W, H); }
@@ -595,7 +611,7 @@
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    const frames = Math.round(CLIPS[clip].dur * FPS);
+    const frames = Math.round(duration(clip, stoneData.speed) * FPS);
     for (let i = 0; i < frames; i++) {
       if (err) throw err;
       render(ctx, clip, i / FPS, W, H, stoneData);
@@ -624,7 +640,7 @@
     const chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     const done = new Promise(r => { rec.onstop = r; });
-    const dur = CLIPS[clip].dur;
+    const dur = duration(clip, stoneData.speed);
     render(ctx, clip, 0, W, H, stoneData);
     rec.start();
     const t0 = performance.now();
@@ -657,5 +673,5 @@
     throw new Error('This browser cannot record video.');
   }
 
-  window.FourCsMotion = { COLORS, CLARITY, CUTS, CLIPS, FORMATS, CARAT_MIN, CARAT_MAX, render, exportClip, tint };
+  window.FourCsMotion = { COLORS, CLARITY, CUTS, CLIPS, FORMATS, CARAT_MIN, CARAT_MAX, render, exportClip, tint, duration };
 })();
