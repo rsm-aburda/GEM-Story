@@ -378,6 +378,25 @@
       .make-stage { order: -1; height: min(560px, 72vh); }
     }
 
+    /* In use: the animation over a real photo */
+    .inuse { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 40px; align-items: center; margin-top: 96px; padding-top: 72px; border-top: 1px solid var(--stroke-soft); }
+    .inuse-title { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; margin-top: 12px; font-weight: 400; }
+    .inuse-title em { font-style: italic; color: var(--gold-lt); }
+    .inuse-copy p { margin-top: 14px; color: var(--body); font-size: 18px; line-height: 1.55; max-width: 520px; }
+    .inuse figure { margin: 0; }
+    .inuse figcaption { margin-top: 12px; font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); text-align: center; }
+    .inuse-src { margin-top: 32px !important; max-width: 320px; }
+    .inuse-src img { display: block; width: 100%; border-radius: 12px; box-shadow: 0 0 0 1px var(--stroke-soft); }
+    .inuse-arrow { font-size: 34px; color: var(--gold); }
+    .inuse-out canvas { display: block; width: 300px; aspect-ratio: 9 / 16; border-radius: 18px; background: #0B0906; box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px var(--stroke-soft); }
+    @media (max-width: 900px) {
+      .inuse { grid-template-columns: 1fr; justify-items: center; text-align: center; margin-top: 72px; padding-top: 56px; }
+      .inuse-copy p { margin-left: auto; margin-right: auto; }
+      .inuse-src { margin-left: auto !important; margin-right: auto !important; }
+      .inuse-arrow { transform: rotate(90deg); }
+      .inuse-out canvas { width: min(300px, 78vw); }
+    }
+
     /* Final CTA */
     .final { text-align: center; padding: 100px 0; background: radial-gradient(50% 70% at 50% 100%, rgba(201,162,75,0.14), transparent 70%), var(--bg-deep); border-bottom: none; }
     .final h2 { font-size: clamp(32px, 4.6vw, 54px); line-height: 1.1; margin: 14px auto 0; }
@@ -974,7 +993,6 @@
               <div class="ctl-label">Background</div>
               <div class="seg" id="mkBg">
                 <button data-v="dark" class="on">Dark</button>
-                <button data-v="photo">Photo</button>
                 <button data-v="clear">Transparent</button>
               </div>
             </div>
@@ -1012,6 +1030,24 @@
           <canvas id="mkCanvas" aria-label="Clip preview"></canvas>
           <div class="stage-bar"><i id="mkTime"></i></div>
         </div>
+      </div>
+
+      <!-- Example: the animation layered over a photo of the stone -->
+      <div class="inuse rv">
+        <div class="inuse-copy">
+          <div class="eyebrow">In use</div>
+          <h3 class="inuse-title">Layer it over <em>your own photo.</em></h3>
+          <p>Export with a transparent or green-screen background, then drop it over a shot of your stone in CapCut, InShot or Instagram. The grades play right on top of the real diamond.</p>
+          <figure class="inuse-src">
+            <img src="assets/diamond_stock.jpg" alt="A round brilliant diamond held in tweezers" loading="lazy" />
+            <figcaption>Your photo</figcaption>
+          </figure>
+        </div>
+        <div class="inuse-arrow" aria-hidden="true">&rarr;</div>
+        <figure class="inuse-out">
+          <canvas id="inuseClip" aria-label="Example: 4Cs animation over a diamond photo"></canvas>
+          <figcaption>Your post</figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -1190,7 +1226,7 @@
   </main>
 </div>
 
-<script src="assets/fourcs-motion.js?v=3"></script>
+<script src="assets/fourcs-motion.js?v=4"></script>
 <script>
 // ── Asset catalog (demo data) ─────────────────────────────────────────────────
 const CAT_NAMES = {
@@ -1513,9 +1549,6 @@ function toast(msg) {
   pick('mkSpeed', 'speedSel', () => state.speed = parseFloat(state.speedSel));
   pick('mkBg', 'bg', () => {
     state.transparent = state.bg === 'clear';
-    state.photo = state.bg === 'photo';
-    // The sample photo has its own diamond, so the gem toggle sits out
-    $('mkGem').closest('.ctl-block').hidden = state.photo;
     canvas.classList.toggle('clear', state.transparent);
     exportLabel();
   });
@@ -1665,6 +1698,38 @@ function toast(msg) {
   }
   (function loop(now) {
     if (!document.hidden) document.querySelectorAll('canvas.clip-thumb').forEach(cv => paint(cv, now));
+    requestAnimationFrame(loop);
+  })(performance.now());
+})();
+
+// ── In use: the 4Cs clips over the sample diamond photo ──────────────────────
+(function () {
+  const M = window.FourCsMotion, canvas = document.getElementById('inuseClip');
+  if (!M || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  const clips = ['cut', 'color', 'clarity', 'carat'];
+  const stone = { carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gem: false, photo: true, speed: 1.4 };
+  const [W, H] = M.FORMATS.story;
+  let start = performance.now(), idx = 0, visible = false;
+
+  function size() {
+    const px = Math.min(1, canvas.clientWidth * (window.devicePixelRatio || 1) / W);
+    canvas.width = Math.round(W * px); canvas.height = Math.round(H * px);
+  }
+  function paint(t) {
+    const s = canvas.width / W;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    M.render(ctx, clips[idx], t, W, H, stone);
+  }
+  new ResizeObserver(() => { size(); paint(REDUCED ? 99 : 0); }).observe(canvas);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
+
+  if (REDUCED) return;
+  (function loop(now) {
+    const dur = M.duration(clips[idx], stone.speed) + 0.8;
+    let t = (now - start) / 1000;
+    if (t > dur) { idx = (idx + 1) % clips.length; start = now; t = 0; }
+    if (visible && !document.hidden) paint(Math.min(t, dur - 0.8));
     requestAnimationFrame(loop);
   })(performance.now());
 })();
