@@ -306,13 +306,15 @@
 
     /* 4Cs Motion creator */
     .make { background: radial-gradient(45% 55% at 75% 50%, rgba(201,162,75,0.10), transparent 70%), var(--bg); }
-    .make-intro { max-width: 560px; margin-bottom: 40px; }
+    .make-intro { max-width: 640px; margin-bottom: 44px; }
+    .make-intro .sec-title { font-size: clamp(36px, 4.6vw, 54px); }
     .make-intro .sec-title em { font-style: italic; color: var(--gold-lt); font-weight: 400; }
-    .make-intro p { margin-top: 14px; color: var(--body); font-size: 16px; }
+    .make-intro p { margin-top: 16px; color: var(--body); font-size: 19px; line-height: 1.55; }
     .make-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
-    .make-ctl { display: flex; flex-direction: column; gap: 22px; }
+    .make-ctl { display: flex; flex-direction: column; gap: 26px; }
     .ctl-block[hidden] { display: none; }
     .ctl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .ctl-row.one { grid-template-columns: 1fr; }
     /* Checkerboard behind a transparent preview */
     .make-stage canvas.clear {
       background-color: #2a2418;
@@ -321,50 +323,51 @@
       background-size: 22px 22px; background-position: 0 0, 0 11px, 11px -11px, -11px 0;
     }
     @media (max-width: 480px) { .ctl-row { grid-template-columns: 1fr; gap: 22px; } }
-    .ctl-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
-    .ctl-label output { font-size: 18px; letter-spacing: 0.5px; text-transform: none; color: var(--gold-lt); font-style: italic; }
+    .ctl-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .ctl-label output { font-size: 24px; letter-spacing: 0.5px; text-transform: none; color: var(--gold-lt); font-style: italic; }
 
     .seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg-deep); border: 1px solid var(--stroke-soft); }
     .seg button {
-      flex: 1 1 auto; font-family: Georgia, serif; font-size: 12px; letter-spacing: 0.5px;
-      padding: 10px 12px; border-radius: 9px; border: none; background: transparent; color: var(--muted);
+      flex: 1 1 auto; font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px;
+      padding: 12px 14px; border-radius: 9px; border: none; background: transparent; color: var(--muted);
       cursor: pointer; transition: background 0.2s, color 0.2s; white-space: nowrap;
     }
     .seg button:hover { color: var(--gold-lt); }
     .seg button.on { background: linear-gradient(135deg, var(--gold), #A87D28); color: var(--bg); font-weight: 700; }
 
-    .make input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 4px; outline: none; cursor: pointer;
+    .make input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 4px; outline: none; cursor: pointer;
       background: linear-gradient(90deg, var(--gold) var(--p, 30%), var(--stroke) var(--p, 30%)); }
     .make input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; transform: rotate(45deg); border-radius: 3px; background: var(--gold-lt); box-shadow: 0 0 0 6px rgba(201,162,75,0.18); }
     .make input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: none; border-radius: 3px; transform: rotate(45deg); background: var(--gold-lt); box-shadow: 0 0 0 6px rgba(201,162,75,0.18); }
     .make input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgba(228,199,127,0.45); }
-    .range-ends { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 8px; letter-spacing: 1px; }
+    .range-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 8px; letter-spacing: 1px; }
 
     .swatches { display: grid; grid-template-columns: repeat(23, 1fr); border-radius: 8px; overflow: hidden; border: 1px solid var(--stroke-soft); }
-    .swatches button { aspect-ratio: 0.62; border: none; cursor: pointer; font-family: Georgia, serif; font-size: 10px; color: #5b4510; padding: 0; position: relative; transition: transform 0.15s; }
+    .swatches button { aspect-ratio: 0.62; border: none; cursor: pointer; font-family: Georgia, serif; font-size: 13px; color: #5b4510; padding: 0; position: relative; transition: transform 0.15s; }
     .swatches button:hover { transform: scaleY(1.06); z-index: 1; }
     .swatches button.on { outline: 2px solid var(--gold-lt); outline-offset: -2px; z-index: 2; color: #1a1208; font-weight: 700; }
-    @media (max-width: 520px) { .swatches button { font-size: 8px; } }
+    @media (max-width: 520px) { .swatches button { font-size: 10px; } }
 
     .pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .pills button {
-      font-family: Georgia, serif; font-size: 12px; padding: 8px 12px; border-radius: 20px; cursor: pointer;
+      font-family: Georgia, serif; font-size: 15px; padding: 10px 16px; border-radius: 24px; cursor: pointer;
       border: 1px solid var(--stroke-soft); background: var(--card); color: var(--body); transition: all 0.15s;
     }
     .pills button:hover { border-color: var(--stroke); color: var(--gold-lt); }
     .pills button.on { border-color: var(--gold); color: var(--gold); background: #231B0A; }
 
     .make-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-    .make-actions .btn-gold { min-width: 180px; }
-    .make-actions #mkReplay { padding-left: 16px; padding-right: 16px; }
+    .make-actions .btn { font-size: 13px; padding: 16px 24px; }
+    .make-actions .btn-gold { min-width: 200px; }
+    .make-actions #mkReplay { padding-left: 18px; padding-right: 18px; }
     .make-actions .btn { position: relative; overflow: hidden; }
     .make-actions .btn[hidden] { display: none; }
     .make-actions .btn::before { content: ''; position: absolute; inset: 0; width: var(--prog, 0%); background: rgba(255,248,230,0.28); transition: width 0.15s linear; }
     .make-actions .btn span { position: relative; }
     .make-actions .btn-gold[disabled] { cursor: progress; }
-    .make-fine { font-size: 11px; color: var(--muted); font-style: italic; }
+    .make-fine { font-size: 14px; line-height: 1.5; color: var(--muted); font-style: italic; }
 
-    .make-stage { position: relative; height: 600px; display: flex; align-items: center; justify-content: center; }
+    .make-stage { position: relative; height: 660px; display: flex; align-items: center; justify-content: center; }
     .make-stage canvas { display: block; border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px var(--stroke-soft); background: #0B0906; cursor: pointer; }
     .stage-bar { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); width: 120px; height: 2px; background: var(--stroke-soft); border-radius: 2px; overflow: hidden; }
     .stage-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
@@ -847,8 +850,7 @@
         <span class="brand-name">GEM Studio</span>
       </a>
       <div class="nav-links">
-        <a href="#create">4Cs Motion</a>
-        <a href="#library">Library</a>
+        <a href="#create">4Cs Animation</a>
         <a href="sticker.html">GEM Sticker</a>
         <a href="embed.html">What is GEM Sticker</a>
         <button class="btn btn-gold btn-sm" onclick="openAccess()">Sign in</button>
@@ -921,8 +923,8 @@
     <div class="wrap">
       <div class="make-intro rv">
         <div class="eyebrow">Try it &middot; Free to download</div>
-        <h2 class="sec-title">4Cs Motion<br><em>Animations.</em></h2>
-        <p>Pick a C, dial in the grade, and download a motion graphic sized for stories and feeds. No design tools, no editing.</p>
+        <h2 class="sec-title">4Cs <em>Animation.</em></h2>
+        <p>Make your posts stop the scroll. Set the grades and get a polished, on-brand 4Cs animation that explains the stone while it sparkles, ready for your stories, reels and feed. No design tools, no editing.</p>
       </div>
 
       <div class="make-grid">
@@ -961,12 +963,22 @@
 
           <div class="ctl-row">
             <div class="ctl-block">
+              <div class="ctl-label">Gem</div>
+              <div class="seg" id="mkGem">
+                <button data-v="on" class="on">Show</button>
+                <button data-v="off">Type only</button>
+              </div>
+            </div>
+            <div class="ctl-block">
               <div class="ctl-label">Background</div>
               <div class="seg" id="mkBg">
                 <button data-v="dark" class="on">Dark</button>
                 <button data-v="clear">Transparent</button>
               </div>
             </div>
+          </div>
+
+          <div class="ctl-row one">
             <div class="ctl-block">
               <div class="ctl-label">Speed</div>
               <div class="seg" id="mkSpeed">
@@ -998,23 +1010,6 @@
           <canvas id="mkCanvas" aria-label="Clip preview"></canvas>
           <div class="stage-bar"><i id="mkTime"></i></div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Library preview -->
-  <section id="library">
-    <div class="wrap">
-      <div class="lib-intro rv">
-        <div>
-          <div class="eyebrow">The library</div>
-          <h2 class="sec-title">This season's shelf.</h2>
-        </div>
-        <div class="chips" id="pubChips"></div>
-      </div>
-      <div class="pub-grid" id="pubGrid"></div>
-      <div class="rv" style="text-align:center;margin-top:36px;">
-        <button class="btn btn-gold" onclick="enterStudio()">Open the full library &rarr;</button>
       </div>
     </div>
   </section>
@@ -1332,53 +1327,13 @@ document.querySelectorAll('#chips .chip').forEach(c => c.addEventListener('click
 document.getElementById('q').addEventListener('input', () => renderAssets());
 document.querySelectorAll('.side-item').forEach((b, i) => b.style.setProperty('--i', i));
 
-// ── Public library preview (landing) ─────────────────────────────────────────
-// Tile shape per slot, so the grid reads like an editorial spread, not a table.
-// Eight slots that pack a 4-column grid into three full rows.
-const PUB_LAYOUT = ['tall', 'wide', '', '', 'tall', '', 'wide', ''];
-const PUB_TAG = { fourcs:'4Cs', motion:'Motion', social:'Social', education:'Education', campaign:'Campaign', guidelines:'Guide' };
-let pubCat = 'all';
-let pubSeen = false;
-
-function renderPublic() {
-  const list = ASSETS.filter(a => pubCat === 'all' || a.cat === pubCat).slice(0, 8);
-  document.getElementById('pubGrid').innerHTML = list.map((a, i) => `
-    <div class="pub ${pubCat === 'all' ? PUB_LAYOUT[i] || '' : (i === 0 ? 'wide' : '')}" style="--i:${i}" onclick="enterStudio()">
-      ${thumbHTML(a)}
-      ${a.premium ? PREM : ''}
-      <span class="tag">${PUB_TAG[a.cat]}${a.isNew ? ' &middot; New' : ''}</span>
-      <div class="cap">
-        <div><b>${a.t}</b><span>${a.spec}</span></div>
-        <div class="lock">Sign in &rarr;</div>
-      </div>
-    </div>`).join('');
-  if (pubSeen) showPublic();
-}
-
-function showPublic() {
-  requestAnimationFrame(() => requestAnimationFrame(() =>
-    document.querySelectorAll('#pubGrid .pub').forEach(p => p.classList.add('in'))));
-}
-
-document.getElementById('pubChips').innerHTML = Object.keys(CAT_NAMES).map(k =>
-  `<button class="chip${k === 'all' ? ' active' : ''}" data-cat="${k}">${k === 'all' ? 'Everything' : CAT_NAMES[k]}</button>`).join('');
-document.querySelectorAll('#pubChips .chip').forEach(c => c.addEventListener('click', () => {
-  pubCat = c.dataset.cat;
-  document.querySelectorAll('#pubChips .chip').forEach(x => x.classList.toggle('active', x === c));
-  const grid = document.getElementById('pubGrid');
-  grid.classList.add('swap');
-  setTimeout(() => { renderPublic(); grid.classList.remove('swap'); }, 160);
-}));
-renderPublic();
-
 // ── Scroll reveal ─────────────────────────────────────────────────────────────
 const revealer = new IntersectionObserver(entries => entries.forEach(e => {
   if (!e.isIntersecting) return;
-  if (e.target.id === 'pubGrid') { pubSeen = true; showPublic(); }
-  else e.target.classList.add('in');
+  e.target.classList.add('in');
   revealer.unobserve(e.target);
 }), { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
-document.querySelectorAll('.rv, #pubGrid').forEach(el => revealer.observe(el));
+document.querySelectorAll('.rv').forEach(el => revealer.observe(el));
 
 // ── Views ─────────────────────────────────────────────────────────────────────
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1513,7 +1468,7 @@ function toast(msg) {
 (function () {
   const M = window.FourCsMotion;
   if (!M) return;
-  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gem: true, speedSel: '1', speed: 1, bg: 'dark', transparent: false };
+  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'on', gem: true, speedSel: '1', speed: 1, bg: 'dark', transparent: false };
   const $ = id => document.getElementById(id);
   const canvas = $('mkCanvas'), stage = $('mkStage'), ctx = canvas.getContext('2d');
   let t0 = performance.now(), playing = !REDUCED, visible = false, exporting = false;
@@ -1541,6 +1496,7 @@ function toast(msg) {
   }
   pick('mkClip', 'clip', layout);
   pick('mkFmt', 'fmt', fit);
+  pick('mkGem', 'gemSel', () => state.gem = state.gemSel === 'on');
   pick('mkSpeed', 'speedSel', () => state.speed = parseFloat(state.speedSel));
   pick('mkBg', 'bg', () => {
     state.transparent = state.bg === 'clear';
