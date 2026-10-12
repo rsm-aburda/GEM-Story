@@ -974,6 +974,7 @@
               <div class="ctl-label">Background</div>
               <div class="seg" id="mkBg">
                 <button data-v="dark" class="on">Dark</button>
+                <button data-v="photo">Photo</button>
                 <button data-v="clear">Transparent</button>
               </div>
             </div>
@@ -1189,7 +1190,7 @@
   </main>
 </div>
 
-<script src="assets/fourcs-motion.js?v=2"></script>
+<script src="assets/fourcs-motion.js?v=3"></script>
 <script>
 // ── Asset catalog (demo data) ─────────────────────────────────────────────────
 const CAT_NAMES = {
@@ -1512,6 +1513,9 @@ function toast(msg) {
   pick('mkSpeed', 'speedSel', () => state.speed = parseFloat(state.speedSel));
   pick('mkBg', 'bg', () => {
     state.transparent = state.bg === 'clear';
+    state.photo = state.bg === 'photo';
+    // The sample photo has its own diamond, so the gem toggle sits out
+    $('mkGem').closest('.ctl-block').hidden = state.photo;
     canvas.classList.toggle('clear', state.transparent);
     exportLabel();
   });

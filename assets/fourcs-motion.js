@@ -75,6 +75,14 @@
   logo.onload = () => { logoOK = true; };
   logo.src = 'assets/GIA logo horizontal white.svg';
 
+  // ── Stock photo background ─────────────────────────────────────────────────
+  // Where the diamond sits in the photo: center and radius, as fractions of its size
+  const PHOTO_GEM = { x: 0.572, y: 0.449, r: 0.22 };
+  const photo = new Image();
+  let photoOK = false;
+  photo.onload = () => { photoOK = true; };
+  photo.src = 'assets/diamond_stock.jpg';
+
   // ── Layout: stack blocks top to bottom, sharing spare space as gaps ────────
   function frame(H) {
     const top = 240, bottom = H - 150;
@@ -92,15 +100,21 @@
     return ys;
   }
   // Type scale for the grade block: bigger when there's no gem above it
-  const typeScale = (s, sc) => sc * (s.gem === false ? 1.3 : 1);
+  const typeScale = (s, sc) => sc * (hasSlot(s) ? 1 : 1.3);
+  // With the photo background its diamond stands in for the drawn gem
+  const showPhoto = () => usePhoto && photoOK;
+  const hasGem = s => s.gem !== false && !showPhoto();
+  const hasSlot = s => hasGem(s) || showPhoto();
 
   // ── Shared drawing ─────────────────────────────────────────────────────────
-  let transparent = false, keyColor = null;
+  let transparent = false, keyColor = null, usePhoto = false;
   const GREEN = "#00B140";
-  function background(ctx, W, H, t) {
+  // slot: where the gem sits ({cx, cy, r, color}), so the photo's diamond can fill it
+  function background(ctx, W, H, t, slot) {
     // Transparent and green-screen clips keep only the content, for layering in an editor
     if (keyColor) { ctx.fillStyle = keyColor; ctx.fillRect(0, 0, W, H); return; }
     if (transparent) { ctx.clearRect(0, 0, W, H); return; }
+    if (usePhoto && photoOK && slot) { photoBackground(ctx, W, H, t, slot); return; }
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, P.bg0); g.addColorStop(1, P.bg1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -109,6 +123,43 @@
     const r = ctx.createRadialGradient(gx, gy, 0, gx, gy, W * 0.85);
     r.addColorStop(0, 'rgba(201,162,75,0.20)'); r.addColorStop(1, 'rgba(201,162,75,0)');
     ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+    // Hairline frame
+    ctx.strokeStyle = 'rgba(201,162,75,0.22)'; ctx.lineWidth = 2;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+  }
+
+  // The photo is scaled so its diamond fills the gem slot, then its dark edges
+  // fade into the frame so the grades below stay readable
+  function photoBackground(ctx, W, H, t, slot) {
+    const IW = photo.naturalWidth, IH = photo.naturalHeight;
+    ctx.fillStyle = P.bg1; ctx.fillRect(0, 0, W, H);
+    // Slow push in over the clip
+    const k = Math.max(W / IW, slot.r / (PHOTO_GEM.r * IH)) * (1 + 0.006 * t);
+    const dw = IW * k, dh = IH * k;
+    const dx = clamp(slot.cx - PHOTO_GEM.x * dw, W - dw, 0), dy = slot.cy - PHOTO_GEM.y * dh;
+    ctx.drawImage(photo, dx, dy, dw, dh);
+    // Body tint for the color grade, laid over the diamond only
+    if (slot.color) {
+      const gx = dx + PHOTO_GEM.x * dw, gy = dy + PHOTO_GEM.y * dh;
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      const gr = PHOTO_GEM.r * dh, tc = tint(slot.color);
+      const tg = ctx.createRadialGradient(gx, gy, gr * 0.8, gx, gy, gr * 1.02);
+      tg.addColorStop(0, rgb(tc)); tg.addColorStop(1, 'rgba(255,255,255,1)');
+      ctx.fillStyle = tg;
+      ctx.beginPath(); ctx.arc(gx, gy, gr * 1.02, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    // Fade the photo's top and bottom edges into the frame
+    const fade = dh * 0.22;
+    const top = ctx.createLinearGradient(0, dy, 0, dy + fade);
+    top.addColorStop(0, P.bg1); top.addColorStop(1, 'rgba(11,9,6,0)');
+    ctx.fillStyle = top; ctx.fillRect(0, 0, W, dy + fade);
+    // Below the diamond the photo gives way to plain dark for the grades
+    const b0 = Math.min(dy + dh - fade, slot.cy + slot.r * 1.1), b1 = Math.min(dy + dh, slot.cy + slot.r * 2);
+    const bot = ctx.createLinearGradient(0, b0, 0, b1);
+    bot.addColorStop(0, 'rgba(11,9,6,0)'); bot.addColorStop(1, P.bg1);
+    ctx.fillStyle = bot; ctx.fillRect(0, b0, W, H);
     // Hairline frame
     ctx.strokeStyle = 'rgba(201,162,75,0.22)'; ctx.lineWidth = 2;
     ctx.strokeRect(44, 44, W - 88, H - 88);
@@ -351,13 +402,15 @@
 
   // ── Clips ──────────────────────────────────────────────────────────────────
   function drawCarat(ctx, t, W, H, s) {
-    background(ctx, W, H, t); header(ctx, W, 'Carat', t);
     const { top, bottom, sc } = frame(H);
-    const R = 250 * sc, gem = s.gem !== false, z = typeScale(s, sc);
-    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 260 * z, 150 * sc], top, bottom);
+    const R = 250 * sc, gem = hasGem(s), z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([hasSlot(s) ? R * 2.1 : 0, 260 * z, 150 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
 
+    background(ctx, W, H, t, { cx, cy, r: R * lerp(0.82, 1, caratPos(s.carat)), color: s.color });
+    header(ctx, W, 'Carat', t);
     const count = outQuint(seg(t, 0.9, 3.6));
+    if (showPhoto()) twinkles(ctx, cx, cy, R, t, seg(t, 2.6, 3.4));
     if (gem) {
       const grow = outBack(seg(t, 0.5, 2.6));
       const r = R * lerp(0.55, 1, grow) * lerp(0.82, 1, caratPos(s.carat));
@@ -383,15 +436,17 @@
   }
 
   function drawColor(ctx, t, W, H, s) {
-    background(ctx, W, H, t); header(ctx, W, 'Color', t);
     const { top, bottom, sc } = frame(H);
-    const R = 230 * sc, gem = s.gem !== false, z = typeScale(s, sc);
-    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 260 * z, 190 * sc], top, bottom);
+    const R = 230 * sc, gem = hasGem(s), z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([hasSlot(s) ? R * 2.1 : 0, 260 * z, 190 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const gi = COLORS.indexOf(s.color);
 
     const k = inOutCubic(seg(t, 1.4, 3.8));
     const shown = COLORS[Math.round(gi * k)];
+    background(ctx, W, H, t, { cx, cy, r: R, color: shown });
+    header(ctx, W, 'Color', t);
+    if (showPhoto()) twinkles(ctx, cx, cy, R, t, seg(t, 3.6, 4.4));
     if (gem) {
       stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: shown });
       twinkles(ctx, cx, cy, R, t, seg(t, 3.6, 4.4));
@@ -454,13 +509,14 @@
   }
 
   function drawClarity(ctx, t, W, H, s) {
-    background(ctx, W, H, t); header(ctx, W, 'Clarity', t);
     const { top, bottom, sc } = frame(H);
-    const R = 240 * sc, gem = s.gem !== false, z = typeScale(s, sc);
-    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
+    const R = 240 * sc, gem = hasGem(s), z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([hasSlot(s) ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const ci = CLARITY.indexOf(s.clarity);
     const inc = inclusionsOf(s, cx, cy, R);
+    background(ctx, W, H, t, { cx, cy, r: R });
+    header(ctx, W, 'Clarity', t);
     if (gem) {
       stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: 'E' });
       drawInclusions(ctx, inc, 0.5 * seg(t, 2.0, 2.6));
@@ -501,18 +557,18 @@
   }
 
   function drawCut(ctx, t, W, H, s) {
-    background(ctx, W, H, t);
     const { top, bottom, sc } = frame(H);
-    const R = 230 * sc, gem = s.gem !== false, z = typeScale(s, sc);
-    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
+    const R = 230 * sc, gem = hasGem(s), z = typeScale(s, sc);
+    const [yStone, yNum, yScale] = stack([hasSlot(s) ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const ki = CUTS.indexOf(s.cut);
     const power = [1, 0.8, 0.6, 0.42, 0.28][ki];
     const rays = [16, 12, 9, 6, 4][ki];
+    background(ctx, W, H, t, { cx, cy, r: R, color: s.color });
 
     // Light return: rays burst out of the stone once the facets are in
     const rk = outCubic(seg(t, 2.2, 3.6));
-    if (gem && rk > 0) {
+    if (hasSlot(s) && rk > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < rays; i++) {
@@ -528,6 +584,7 @@
       }
       ctx.restore();
     }
+    if (showPhoto()) twinkles(ctx, cx, cy, R, t, seg(t, 3.2, 4) * power, Math.round(3 + 6 * power));
     if (gem) {
       stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), light: lerp(1, power + 0.15, seg(t, 2.2, 3.6)), color: s.color });
       twinkles(ctx, cx, cy, R, t, seg(t, 3.2, 4) * power, Math.round(3 + 6 * power));
@@ -545,13 +602,15 @@
   }
 
   function drawAll(ctx, t, W, H, s) {
-    background(ctx, W, H, t); header(ctx, W, 'Spec card', t);
     const { top, bottom, sc } = frame(H);
-    const gem = s.gem !== false;
+    const gem = hasGem(s), slot = hasSlot(s);
     const R = 210 * sc;
-    const zs = sc * (gem ? 1 : 1.25), rowH = 190 * zs;
-    const [yStone, yRows] = stack([gem ? R * 2.2 : 0, rowH * 4], top, bottom);
+    const zs = sc * (slot ? 1 : 1.25), rowH = 190 * zs;
+    const [yStone, yRows] = stack([slot ? R * 2.2 : 0, rowH * 4], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.1;
+    background(ctx, W, H, t, { cx, cy, r: R, color: s.color });
+    header(ctx, W, 'Spec card', t);
+    if (showPhoto()) twinkles(ctx, cx, cy, R, t, seg(t, 6.2, 7));
     if (gem) {
       stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), color: s.color });
       twinkles(ctx, cx, cy, R, t, seg(t, 6.2, 7));
@@ -565,7 +624,7 @@
     ];
     const x0 = 130, x1 = W - 130;
     rows.forEach((row, i) => {
-      const t0 = (gem ? 2.0 : 0.6) + i * 0.9;
+      const t0 = (gem ? 2.0 : slot ? 1.0 : 0.6) + i * 0.9;
       const ap = rise(t, t0, t0 + 0.7);
       const c = inOutCubic(seg(t, t0 + 0.2, t0 + 1.6));
       const y = yRows + i * rowH + ap.dy * 0.5;
@@ -595,6 +654,7 @@
     ctx.save();
     transparent = !!stoneData.transparent;
     keyColor = stoneData.greenScreen ? GREEN : null;
+    usePhoto = !!stoneData.photo;
     DRAW[clip](ctx, t * (stoneData.speed || 1), W, H, stoneData);
     // Fade from black at the very start so loops and exports open cleanly
     const fin = 1 - seg(t, 0, 0.35);
@@ -700,7 +760,7 @@
         if (out) return out;
       } catch (e) {
         // A tainted logo can block VideoFrame. Retry once without it.
-        if (logoOK && e && e.name === 'SecurityError') { logoOK = false; return exportClip(clip, fmt, stoneData, onProgress); }
+        if ((logoOK || photoOK) && e && e.name === 'SecurityError') { logoOK = photoOK = false; return exportClip(clip, fmt, stoneData, onProgress); }
         console.warn('WebCodecs export failed, using MediaRecorder', e);
       }
     }
