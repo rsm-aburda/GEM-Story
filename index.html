@@ -162,6 +162,7 @@
     .t-motion { cursor: pointer; }
     .t-motion .tag { top: auto; bottom: 10px; }
     .hero-clip { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .clip-thumb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #0B0906; }
     .t-edu    { width: 240px; height: 170px; right: 10%; bottom: 0; rotate: -1.5deg; z-index: 3; }
 
     /* Motion tile: animated light sweep over a facet pattern */
@@ -1198,15 +1199,15 @@ const CAT_NAMES = {
 
 // art: how the thumbnail is drawn — 'motion' | 'photo:<file>' | 'social' | 'type-light' | 'type-dark' | 'guide' | '4c:<which>'
 const ASSETS = [
-  { t:'The 4Cs at a Glance',       cat:'fourcs',     fmt:['1:1','16:9'],        spec:'Poster · PNG, PDF',       art:'4c:all', isNew:true },
+  { t:'4Cs Animation: Carat',      cat:'fourcs',     fmt:['9:16','1:1'],        spec:'MP4 · animated · set the grade', art:'clip:carat', isNew:true },
   { t:'Light Through the Stone',   cat:'motion',     fmt:['9:16','1:1','16:9'], spec:'MP4 · 8s loop',          art:'motion', isNew:true, premium:true },
   { t:'Ring Story: Verified',      cat:'social',     fmt:['9:16'],              spec:'PNG · Canva template',   art:'photo:Ring 2.png', isNew:true },
-  { t:'Color: The D-to-Z Scale',   cat:'fourcs',     fmt:['1:1','16:9'],        spec:'Carousel · 5 slides',     art:'4c:color' },
-  { t:'Clarity: Inside the Stone', cat:'fourcs',     fmt:['1:1','9:16'],        spec:'Carousel · MP4',          art:'4c:clarity' },
+  { t:'4Cs Animation: Color',      cat:'fourcs',     fmt:['9:16','1:1'],        spec:'MP4 · animated · set the grade', art:'clip:color', isNew:true },
+  { t:'4Cs Animation: Clarity',    cat:'fourcs',     fmt:['9:16','1:1'],        spec:'MP4 · animated · set the grade', art:'clip:clarity' },
   { t:'Report Reveal Bumper',      cat:'motion',     fmt:['16:9'],              spec:'MOV with alpha · 4s',    art:'motion', premium:true },
-  { t:'Carat: Weight, Not Size',   cat:'fourcs',     fmt:['1:1'],               spec:'Carousel · print card',   art:'4c:carat' },
-  { t:'Cut: Where the Sparkle Lives', cat:'fourcs',  fmt:['9:16','1:1'],        spec:'MP4 · 15s · captions',    art:'4c:cut', isNew:true },
-  { t:'The 4Cs in 30 Seconds',     cat:'fourcs',     fmt:['9:16','1:1'],        spec:'MP4 · captions',         art:'type-dark', k:'Video', h:'The 4Cs<br><em>in 30 seconds</em>', premium:true },
+  { t:'4Cs Animation: Cut',        cat:'fourcs',     fmt:['9:16','1:1'],        spec:'MP4 · animated · set the grade', art:'clip:cut' },
+  { t:'4Cs Animation: Spec Card',  cat:'fourcs',     fmt:['9:16','1:1'],        spec:'MP4 · all four grades',  art:'clip:all', isNew:true },
+  { t:'The 4Cs at a Glance',       cat:'fourcs',     fmt:['1:1','16:9'],        spec:'Poster · PNG, PDF',       art:'4c:all' },
   { t:'Carousel: Reading a Report',cat:'education',  fmt:['1:1'],               spec:'6 slides · PNG',         art:'type-light', k:'Education', h:'How to read<br><em>a GIA report</em>' },
   { t:'Story Trio',                cat:'social',     fmt:['9:16'],              spec:'3 stories · Figma',      art:'social', premium:true },
   { t:'Proposal Kit: Hero Loop',   cat:'campaign',   fmt:['9:16','16:9'],       spec:'MP4 · 10s',              art:'photo:ring 3.png', isNew:true, premium:true },
@@ -1225,7 +1226,7 @@ ASSETS.forEach((a, i) => {
   a.updated = MONTHS[i % 3] + ' ' + (3 + (i * 7) % 26) + ', 2026';
   a.rights = a.cat === 'campaign' ? 'Retail social & web · campaign window only' : 'Retail social, web & in-store';
   a.expires = a.cat === 'campaign' ? 'Jan 31, 2027' : 'No expiry';
-  a.tags = [CAT_NAMES[a.cat], a.premium ? 'Premium' : 'Free'].concat(a.fmt, a.isNew ? ['New'] : []);
+  a.tags = [CAT_NAMES[a.cat], a.premium ? 'Premium' : 'Free'].concat(a.fmt, a.isNew ? ['New'] : [], a.art.startsWith('clip:') ? ['Animated', 'Customizable'] : []);
 });
 
 const PREM = '<span class="prem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/></svg>Premium</span>';
@@ -1242,6 +1243,7 @@ function thumbHTML(a) {
     + '<div class="lg"><b>GIA</b></div>'
     + ['#C9A24B','#E4C77F','#F3EAD9','#17130D'].map(c => `<i style="background:${c};box-shadow:0 0 0 1px #4A3D22"></i>`).join('')
     + '</div>';
+  if (a.art.startsWith('clip:')) return '<canvas class="clip-thumb" data-clip="' + a.art.slice(5) + '"></canvas>';
   if (a.art.startsWith('4c:')) return fourCArt(a.art.slice(3));
   if (a.art.startsWith('type-')) {
     const tone = a.art === 'type-light' ? 'light' : 'dark';
@@ -1298,7 +1300,9 @@ function drawAssets() {
         <div class="spec">${a.spec} &middot; ${a.fmt.join(' / ')}</div>
         <div class="actions">
           <button onclick="openAsset(${a.id})">Details</button>
-          ${a.premium
+          ${a.art.startsWith('clip:')
+            ? `<button class="dl" onclick="openCreator('${a.art.slice(5)}')">Customize</button>`
+            : a.premium
             ? `<button class="dl lock" onclick="toast('Premium asset. Included with GEM Studio Premium.')">Unlock</button>`
             : `<button class="dl" onclick="toast('${a.t.replace(/'/g, "\\'")} would download here.')">Download</button>`}
         </div>
@@ -1388,13 +1392,21 @@ function openAsset(id) {
       <dt>Tags</dt><dd class="tags">${a.tags.map(t => `<span>${t}</span>`).join('')}</dd>
     </dl>
     <div class="dls">
-      ${a.premium ? `<button class="btn btn-gold" onclick="toast('Premium asset. Included with GEM Studio Premium.')">Unlock with Premium</button>` : a.fmt.map((f, i) => `<button class="btn ${i ? 'btn-line' : 'btn-gold'}" onclick="toast('Downloading the ${f} version (demo)')">Download ${f} <span>${size}</span></button>`).join('')}
+      ${a.art.startsWith('clip:') ? `<button class="btn btn-gold" onclick="closeAsset(); openCreator('${a.art.slice(5)}')">Set the grades and download</button>` : a.premium ? `<button class="btn btn-gold" onclick="toast('Premium asset. Included with GEM Studio Premium.')">Unlock with Premium</button>` : a.fmt.map((f, i) => `<button class="btn ${i ? 'btn-line' : 'btn-gold'}" onclick="toast('Downloading the ${f} version (demo)')">Download ${f} <span>${size}</span></button>`).join('')}
       <button class="btn btn-line" onclick="toast('Added to your collection (demo)')">Add to collection</button>
     </div>
     <p style="font-size:11px;color:var(--muted);font-style:italic;">Use as provided. Don't alter the GIA mark.</p>`;
   document.getElementById('drawer').classList.add('open');
   document.getElementById('drawerBg').classList.add('open');
 }
+// Animated 4Cs assets are made to order: open the creator on that clip
+function openCreator(clip) {
+  leaveStudio();
+  const b = document.querySelector('#mkClip [data-v="' + clip + '"]');
+  if (b) b.click();
+  setTimeout(() => document.getElementById('create').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }), 50);
+}
+
 function closeAsset() {
   document.getElementById('drawer').classList.remove('open');
   document.getElementById('drawerBg').classList.remove('open');
@@ -1621,6 +1633,36 @@ function toast(msg) {
   exportLabel();
 
   draw();
+})();
+
+// ── Studio thumbnails for the animated 4Cs assets ────────────────────────────
+// Every visible .clip-thumb canvas plays its clip live, centered in its box.
+(function () {
+  const M = window.FourCsMotion;
+  if (!M) return;
+  const stone = { carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gem: true, speed: 1.4 };
+  const [W, H] = M.FORMATS.square;
+  const t0 = performance.now();
+
+  function paint(cv, now) {
+    const r = cv.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#0B0906'; ctx.fillRect(0, 0, pw, ph);
+    const s = Math.min(pw / W, ph / H);
+    ctx.setTransform(s, 0, 0, s, (pw - W * s) / 2, (ph - H * s) / 2);
+    const clip = cv.dataset.clip, dur = M.duration(clip, stone.speed);
+    const t = REDUCED ? dur : Math.min(((now - t0) / 1000) % (dur + 1), dur);
+    M.render(ctx, clip, t, W, H, stone);
+  }
+  (function loop(now) {
+    if (!document.hidden) document.querySelectorAll('canvas.clip-thumb').forEach(cv => paint(cv, now));
+    requestAnimationFrame(loop);
+  })(performance.now());
 })();
 
 // ── Hero tile: the 4Cs clips playing live, one after another ─────────────────
