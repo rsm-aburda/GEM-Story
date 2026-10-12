@@ -924,7 +924,7 @@
       <div class="make-intro rv">
         <div class="eyebrow">Try it &middot; Free to download</div>
         <h2 class="sec-title">4Cs <em>Animation.</em></h2>
-        <p>Make your posts stop the scroll. Set the grades and get a polished, on-brand 4Cs animation that explains the stone while it sparkles, ready for your stories, reels and feed. No design tools, no editing.</p>
+        <p>Make your posts stop the scroll. Set the grades and get a polished 4Cs animation that explains the stone while it sparkles, ready for your stories, reels and feed. No design tools, no editing.</p>
       </div>
 
       <div class="make-grid">
@@ -965,8 +965,8 @@
             <div class="ctl-block">
               <div class="ctl-label">Gem</div>
               <div class="seg" id="mkGem">
-                <button data-v="on" class="on">Show</button>
-                <button data-v="off">Type only</button>
+                <button data-v="on">On</button>
+                <button data-v="off" class="on">Off</button>
               </div>
             </div>
             <div class="ctl-block">
@@ -983,8 +983,8 @@
               <div class="ctl-label">Speed</div>
               <div class="seg" id="mkSpeed">
                 <button data-v="0.75">Slow</button>
-                <button data-v="1" class="on">Normal</button>
-                <button data-v="1.4">Fast</button>
+                <button data-v="1">Normal</button>
+                <button data-v="1.4" class="on">Fast</button>
               </div>
             </div>
           </div>
@@ -1468,7 +1468,7 @@ function toast(msg) {
 (function () {
   const M = window.FourCsMotion;
   if (!M) return;
-  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'on', gem: true, speedSel: '1', speed: 1, bg: 'dark', transparent: false };
+  const state = { clip: 'carat', fmt: 'story', carat: 1.52, color: 'G', clarity: 'VS1', cut: 'Excellent', gemSel: 'off', gem: false, speedSel: '1.4', speed: 1.4, bg: 'dark', transparent: false };
   const $ = id => document.getElementById(id);
   const canvas = $('mkCanvas'), stage = $('mkStage'), ctx = canvas.getContext('2d');
   let t0 = performance.now(), playing = !REDUCED, visible = false, exporting = false;

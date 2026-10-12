@@ -281,41 +281,61 @@
     }
   }
 
-  // Horizontal scale with a marker that glides to `pos` (0..1).
-  // labels: [{t, p}] placed at p along the track.
+  // Grade scale: a thick bar that fills to the grade, with a marker gliding along it.
+  // labels: [{t, p}] placed at p (0..1) along the bar. The end labels hug the ends.
   function scale(ctx, x, y, w, labels, pos, k, o = {}) {
-    const { appear = 1, active = -1, sc = 1, fontSize = 27 } = o;
+    const { appear = 1, active = -1, sc = 1, fontSize = 40, inset = 0 } = o;
+    const bar = 26 * sc, r = bar / 2;
+    // inset keeps the end grades off the bar ends so their labels can center
+    const at = p => x + w * (inset + p * (1 - 2 * inset));
     ctx.save();
     ctx.globalAlpha = appear;
+    // Track
     const drawn = w * outCubic(appear);
-    ctx.strokeStyle = P.line; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + drawn, y); ctx.stroke();
-    // Filled part up to the marker
-    const mx = x + w * pos * k;
-    const fg = ctx.createLinearGradient(x, 0, mx, 0);
-    fg.addColorStop(0, 'rgba(201,162,75,0.15)'); fg.addColorStop(1, P.gold);
-    ctx.strokeStyle = fg; ctx.lineWidth = 4;
-    if (k > 0) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mx, y); ctx.stroke(); }
-
+    ctx.fillStyle = 'rgba(201,162,75,0.18)';
+    roundBar(ctx, x, y - r, drawn, bar, r);
+    // Fill up to the marker
+    const mx = at(pos * k);
+    if (k > 0 && mx - x > 1) {
+      const fg = ctx.createLinearGradient(x, 0, Math.max(mx, x + 1), 0);
+      fg.addColorStop(0, 'rgba(201,162,75,0.35)'); fg.addColorStop(1, P.goldLt);
+      ctx.fillStyle = fg;
+      roundBar(ctx, x, y - r, mx - x, bar, r);
+    }
+    // Ticks and labels
     ctx.font = `400 ${fontSize * sc}px ${SERIF}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.textBaseline = 'top';
     labels.forEach((l, i) => {
-      const lx = x + w * l.p;
-      ctx.fillStyle = i === active && k > 0.98 ? P.goldLt : P.muted;
-      ctx.fillRect(lx - 1, y - 9, 2, 18);
-      if (l.t) ctx.fillText(l.t, lx, y + 22 * sc);
+      const lx = at(l.p);
+      const on = i === active && k > 0.98;
+      ctx.fillStyle = 'rgba(11,9,6,0.55)';
+      if (lx > x + 2 && lx < x + w - 2) ctx.fillRect(lx - 1.5, y - r, 3, bar);
+      if (!l.t) return;
+      ctx.fillStyle = on ? P.goldLt : P.body;
+      ctx.textAlign = inset ? 'center' : l.p < 0.001 ? 'left' : l.p > 0.999 ? 'right' : 'center';
+      ctx.fillText(l.t, lx, y + r + 22 * sc);
     });
     // Marker: gold diamond with a halo
     if (k > 0) {
-      const halo = ctx.createRadialGradient(mx, y, 0, mx, y, 46 * sc);
-      halo.addColorStop(0, 'rgba(228,199,127,0.55)'); halo.addColorStop(1, 'rgba(228,199,127,0)');
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, y, 46 * sc, 0, 7); ctx.fill();
-      const s = 15 * sc;
-      ctx.fillStyle = P.goldLt;
-      ctx.beginPath(); ctx.moveTo(mx, y - s); ctx.lineTo(mx + s, y); ctx.lineTo(mx, y + s); ctx.lineTo(mx - s, y); ctx.closePath(); ctx.fill();
+      const hr = 80 * sc;
+      const halo = ctx.createRadialGradient(mx, y, 0, mx, y, hr);
+      halo.addColorStop(0, 'rgba(228,199,127,0.6)'); halo.addColorStop(1, 'rgba(228,199,127,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, y, hr, 0, 7); ctx.fill();
+      const s = 38 * sc;
+      ctx.fillStyle = P.goldLt; ctx.strokeStyle = P.bg1; ctx.lineWidth = 4 * sc;
+      ctx.beginPath(); ctx.moveTo(mx, y - s); ctx.lineTo(mx + s, y); ctx.lineTo(mx, y + s); ctx.lineTo(mx - s, y); ctx.closePath();
+      ctx.fill(); ctx.stroke();
     }
     ctx.restore();
   }
+  function roundBar(ctx, x, y, w, h, r) {
+    if (w <= 0) return;
+    r = Math.min(r, w / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x + r, y + h); ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+  }
+
 
   function bigText(ctx, str, x, y, size, a, o = {}) {
     ctx.save();
@@ -334,7 +354,7 @@
     background(ctx, W, H, t); header(ctx, W, 'Carat', t);
     const { top, bottom, sc } = frame(H);
     const R = 250 * sc, gem = s.gem !== false, z = typeScale(s, sc);
-    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 130 * sc], top, bottom);
+    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 260 * z, 150 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
 
     const count = outQuint(seg(t, 0.9, 3.6));
@@ -356,11 +376,9 @@
     const left = cx - (numW + unitW) / 2;
     bigText(ctx, v, left + numW, yNum + 190 * z + ra.dy, 210 * z, ra.a, { align: 'right' });
     bigText(ctx, ' ct', left + numW, yNum + 190 * z + ra.dy, 70 * z, ra.a, { align: 'left', italic: true, color: P.goldLt });
-    const sub = rise(t, 3.4, 4.2);
-    bigText(ctx, 'Weight, not size. One carat is 0.2 grams.', cx, yNum + 270 * z + sub.dy * 0.5, 34 * z, sub.a, { italic: true, color: P.body });
 
     const ticks = [0.5, 1, 2, 3, 4, 5].map(c => ({ t: c + '', p: caratPos(c) }));
-    scale(ctx, 150, yScale + 40 * sc, W - 300, ticks, caratPos(s.carat), count, { appear: outCubic(seg(t, 1.2, 2.2)), sc });
+    scale(ctx, 110, yScale + 40 * sc, W - 220, ticks, caratPos(s.carat), count, { appear: outCubic(seg(t, 1.2, 2.2)), sc });
     footer(ctx, W, H, t);
   }
 
@@ -368,7 +386,7 @@
     background(ctx, W, H, t); header(ctx, W, 'Color', t);
     const { top, bottom, sc } = frame(H);
     const R = 230 * sc, gem = s.gem !== false, z = typeScale(s, sc);
-    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 300 * z, 150 * sc], top, bottom);
+    const [yStone, yNum, yScale] = stack([gem ? R * 2.1 : 0, 260 * z, 190 * sc], top, bottom);
     const cx = W / 2, cy = yStone + R * 1.05;
     const gi = COLORS.indexOf(s.color);
 
@@ -381,11 +399,9 @@
 
     const ra = rise(t, 0.8, 1.6);
     bigText(ctx, shown, cx, yNum + 200 * z + ra.dy, 230 * z, ra.a);
-    const sub = rise(t, 3.8, 4.6);
-    bigText(ctx, COLOR_GROUP(s.color), cx, yNum + 280 * z + sub.dy * 0.5, 40 * z, sub.a, { italic: true, color: P.goldLt });
 
     // Tinted D to Z strip
-    const x = 120, w = W - 240, y = yScale + 30 * sc, h = 46 * sc;
+    const x = 100, w = W - 200, y = yScale + 30 * sc, h = 96 * sc;
     const ap = outCubic(seg(t, 0.8, 1.8));
     ctx.save();
     ctx.globalAlpha = ap;
@@ -396,10 +412,10 @@
       const reveal = clamp(ap * COLORS.length - i);
       ctx.fillRect(x + i * cw, y, cw * reveal - 2, h);
     });
-    ctx.font = `400 ${22 * sc}px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.font = `400 ${36 * sc}px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ['D', 'G', 'K', 'N', 'S', 'Z'].forEach(c => {
       const i = COLORS.indexOf(c);
-      ctx.fillStyle = P.muted; ctx.fillText(c, x + (i + 0.5) * cw, y + h + 16 * sc);
+      ctx.fillStyle = P.body; ctx.fillText(c, x + (i + 0.5) * cw, y + h + 16 * sc);
     });
     // Marker ring around the active letter
     const mx = x + (gi * k + 0.5) * cw;
@@ -478,11 +494,9 @@
     const ra = rise(t, 0.8, 1.6);
     const shown = CLARITY[Math.round(ci * inOutCubic(seg(t, 1.4, 3.6)))];
     bigText(ctx, shown, cx, yNum + 190 * z + ra.dy, 190 * z, ra.a);
-    const sub = rise(t, 3.8, 4.6);
-    bigText(ctx, CLARITY_NAME[s.clarity], cx, yNum + 270 * z + sub.dy * 0.5, 38 * z, sub.a, { italic: true, color: P.goldLt });
 
     const labels = CLARITY.map((c, i) => ({ t: ['FL', 'VVS1', 'VS1', 'SI1', 'I1', 'I3'].includes(c) ? c : '', p: i / (CLARITY.length - 1) }));
-    scale(ctx, 140, yScale + 40 * sc, W - 280, labels, ci / (CLARITY.length - 1), inOutCubic(seg(t, 1.4, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ci, sc, fontSize: 22 });
+    scale(ctx, 110, yScale + 40 * sc, W - 220, labels, ci / (CLARITY.length - 1), inOutCubic(seg(t, 1.4, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ci, sc, fontSize: 36, inset: 0.04 });
     footer(ctx, W, H, t);
   }
 
@@ -524,11 +538,9 @@
     const ra = rise(t, 0.8, 1.6);
     const shown = CUTS[Math.round(ki * inOutCubic(seg(t, 1.6, 3.6)))];
     bigText(ctx, shown, cx, yNum + 180 * z + ra.dy, 140 * z, ra.a);
-    const sub = rise(t, 3.8, 4.6);
-    bigText(ctx, 'How well the stone returns light', cx, yNum + 260 * z + sub.dy * 0.5, 36 * z, sub.a, { italic: true, color: P.goldLt });
 
     const labels = CUTS.map((c, i) => ({ t: c, p: i / (CUTS.length - 1) }));
-    scale(ctx, 160, yScale + 40 * sc, W - 320, labels, ki / (CUTS.length - 1), inOutCubic(seg(t, 1.6, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ki, sc, fontSize: 22 });
+    scale(ctx, 110, yScale + 40 * sc, W - 220, labels, ki / (CUTS.length - 1), inOutCubic(seg(t, 1.6, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ki, sc, fontSize: 29, inset: 0.1 });
     footer(ctx, W, H, t);
   }
 
@@ -547,8 +559,8 @@
 
     const rows = [
       { k: 'Carat',   v: c => (s.carat * c).toFixed(2) + ' ct', pos: caratPos(s.carat) },
-      { k: 'Color',   v: c => COLORS[Math.round(COLORS.indexOf(s.color) * c)], pos: COLORS.indexOf(s.color) / (COLORS.length - 1), note: COLOR_GROUP(s.color) },
-      { k: 'Clarity', v: c => CLARITY[Math.round(CLARITY.indexOf(s.clarity) * c)], pos: CLARITY.indexOf(s.clarity) / (CLARITY.length - 1), note: CLARITY_NAME[s.clarity] },
+      { k: 'Color',   v: c => COLORS[Math.round(COLORS.indexOf(s.color) * c)], pos: COLORS.indexOf(s.color) / (COLORS.length - 1) },
+      { k: 'Clarity', v: c => CLARITY[Math.round(CLARITY.indexOf(s.clarity) * c)], pos: CLARITY.indexOf(s.clarity) / (CLARITY.length - 1) },
       { k: 'Cut',     v: c => CUTS[Math.round(CUTS.indexOf(s.cut) * c)], pos: CUTS.indexOf(s.cut) / (CUTS.length - 1) },
     ];
     const x0 = 130, x1 = W - 130;
@@ -569,7 +581,7 @@
         ctx.fillText(row.note, x0, y + 106 * zs);
       }
       ctx.restore();
-      scale(ctx, x0, y + 150 * zs, x1 - x0, [], row.pos, c, { appear: ap.a, sc: zs * 0.75 });
+      scale(ctx, x0, y + 150 * zs, x1 - x0, [], row.pos, c, { appear: ap.a, sc: zs * 0.85 });
     });
     footer(ctx, W, H, t);
   }
