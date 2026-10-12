@@ -1,0 +1,661 @@
+// 4Cs Motion: animated clips drawn on a canvas from a few grade inputs.
+// Every clip is a pure function of (ctx, t, W, H, stone), so the live preview
+// and the exported MP4 are drawn by the same code and always match.
+(function () {
+  'use strict';
+
+  // ── Grade data ─────────────────────────────────────────────────────────────
+  const COLORS   = 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const CLARITY  = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1', 'I2', 'I3'];
+  const CUTS     = ['Excellent', 'Very Good', 'Good', 'Fair', 'Poor'];
+  const CARAT_MIN = 0.3, CARAT_MAX = 5;
+
+  const COLOR_GROUP = c => {
+    const i = COLORS.indexOf(c);
+    return i <= 2 ? 'Colorless' : i <= 6 ? 'Near colorless' : i <= 9 ? 'Faint' : i <= 14 ? 'Very light' : 'Light';
+  };
+  const CLARITY_NAME = {
+    FL: 'Flawless', IF: 'Internally flawless',
+    VVS1: 'Very, very slightly included', VVS2: 'Very, very slightly included',
+    VS1: 'Very slightly included', VS2: 'Very slightly included',
+    SI1: 'Slightly included', SI2: 'Slightly included',
+    I1: 'Included', I2: 'Included', I3: 'Included',
+  };
+  const INCLUSIONS = [0, 0, 1, 2, 3, 4, 6, 8, 11, 14, 18];
+
+  // Durations in seconds per clip
+  const CLIPS = {
+    carat:   { name: 'Carat',   dur: 7 },
+    color:   { name: 'Color',   dur: 7 },
+    clarity: { name: 'Clarity', dur: 7 },
+    cut:     { name: 'Cut',     dur: 7 },
+    all:     { name: 'The 4Cs', dur: 10 },
+  };
+  const FORMATS = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] };
+  const FPS = 30;
+
+  // Fixed video palette, independent of the page theme
+  const P = {
+    bg0: '#1B160E', bg1: '#0B0906', gold: '#C9A24B', goldLt: '#E4C77F',
+    ivory: '#F3EAD9', body: '#D8D0C0', muted: '#8E846F', line: 'rgba(201,162,75,0.28)',
+  };
+  const SERIF = 'Georgia, "Times New Roman", serif';
+
+  // ── Math helpers ───────────────────────────────────────────────────────────
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const seg   = (t, a, b) => clamp((t - a) / (b - a));
+  const lerp  = (a, b, k) => a + (b - a) * k;
+  const outCubic  = k => 1 - Math.pow(1 - k, 3);
+  const outQuint  = k => 1 - Math.pow(1 - k, 5);
+  const inOutCubic = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const outBack = k => { const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Body tint of the stone for a color grade: icy white at D, warm yellow at Z
+  function tint(color) {
+    const k = Math.pow(COLORS.indexOf(color) / (COLORS.length - 1), 0.85);
+    return [lerp(238, 236, k), lerp(243, 198, k), lerp(250, 92, k)];
+  }
+  const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+  // Carat sits on a square-root scale so small stones don't crowd the left end
+  const caratPos = c => (Math.sqrt(c) - Math.sqrt(CARAT_MIN)) / (Math.sqrt(CARAT_MAX) - Math.sqrt(CARAT_MIN));
+
+  // ── Logo ───────────────────────────────────────────────────────────────────
+  const logo = new Image();
+  let logoOK = false;
+  logo.onload = () => { logoOK = true; };
+  logo.src = 'assets/GIA logo horizontal white.svg';
+
+  // ── Layout: stack blocks top to bottom, sharing spare space as gaps ────────
+  function frame(H) {
+    const top = 210, bottom = H - 170;
+    const sc = clamp((bottom - top) / 1300, 0.6, 1);
+    return { top, bottom, sc };
+  }
+  function stack(heights, top, bottom) {
+    const total = heights.reduce((a, b) => a + b, 0);
+    const gap = Math.max(0, (bottom - top - total) / (heights.length + 1));
+    const ys = [];
+    let y = top + gap;
+    heights.forEach(h => { ys.push(y); y += h + gap; });
+    return ys;
+  }
+
+  // ── Shared drawing ─────────────────────────────────────────────────────────
+  function background(ctx, W, H, t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, P.bg0); g.addColorStop(1, P.bg1);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // Slow drifting glow
+    const gx = W * (0.5 + 0.12 * Math.sin(t * 0.5)), gy = H * 0.36;
+    const r = ctx.createRadialGradient(gx, gy, 0, gx, gy, W * 0.85);
+    r.addColorStop(0, 'rgba(201,162,75,0.20)'); r.addColorStop(1, 'rgba(201,162,75,0)');
+    ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+    // Hairline frame
+    ctx.strokeStyle = 'rgba(201,162,75,0.22)'; ctx.lineWidth = 2;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+  }
+
+  function header(ctx, W, label, t) {
+    const a = outCubic(seg(t, 0.1, 0.8));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = P.gold;
+    ctx.font = `400 30px ${SERIF}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    spaced(ctx, ('The 4Cs  ' + String.fromCharCode(183) + '  ' + label).toUpperCase(), W / 2, 118, 7);
+    ctx.restore();
+  }
+
+  function footer(ctx, W, H, t) {
+    const a = outCubic(seg(t, 0.3, 1.1));
+    ctx.save();
+    ctx.globalAlpha = a;
+    const y = H - 110;
+    if (logoOK) {
+      const h = 40, w = h * (98 / 32);
+      ctx.drawImage(logo, 96, y - h / 2, w, h);
+    } else {
+      ctx.fillStyle = P.ivory; ctx.font = `700 34px ${SERIF}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      spaced(ctx, 'GIA', 96, y, 6, 'left');
+    }
+    ctx.fillStyle = P.muted; ctx.font = `italic 26px ${SERIF}`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('Illustrative grades, for education', W - 96, y);
+    ctx.restore();
+  }
+
+  // Letterspaced text. Canvas letterSpacing isn't everywhere yet, so place glyphs by hand.
+  function spaced(ctx, str, x, y, sp, align = 'center') {
+    const chars = str.split('');
+    const widths = chars.map(c => ctx.measureText(c).width);
+    const total = widths.reduce((a, b) => a + b, 0) + sp * (chars.length - 1);
+    let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+    const prev = ctx.textAlign;
+    ctx.textAlign = 'left';
+    chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i] + sp; });
+    ctx.textAlign = prev;
+  }
+
+  // Brilliant cut seen from above: table, star, kite and upper girdle facets
+  function brilliantGeometry(cx, cy, r) {
+    const pt = (rad, ang) => [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad];
+    const a0 = -Math.PI / 2;
+    const G = [], T = [], S = [];
+    for (let j = 0; j < 16; j++) G.push(pt(r, a0 + j * Math.PI / 8));
+    for (let k = 0; k < 8; k++) {
+      T.push(pt(r * 0.53, a0 + k * Math.PI / 4));
+      S.push(pt(r * 0.74, a0 + (k + 0.5) * Math.PI / 4));
+    }
+    const facets = [];
+    facets.push({ pts: T, kind: 'table', ang: 0 });
+    for (let k = 0; k < 8; k++) {
+      const k1 = (k + 1) % 8, km = (k + 7) % 8;
+      const ang = a0 + (k + 0.5) * Math.PI / 4;
+      facets.push({ pts: [T[k], S[k], T[k1]], kind: 'star', ang });
+      facets.push({ pts: [T[k], S[km], G[2 * k], S[k]], kind: 'kite', ang: a0 + k * Math.PI / 4 });
+      facets.push({ pts: [S[k], G[2 * k], G[2 * k + 1]], kind: 'ug', ang: ang - 0.2 });
+      facets.push({ pts: [S[k], G[2 * k + 1], G[(2 * k + 2) % 16]], kind: 'ug', ang: ang + 0.2 });
+    }
+    const lines = [];
+    for (let k = 0; k < 8; k++) {
+      const k1 = (k + 1) % 8;
+      lines.push([T[k], T[k1]], [T[k], S[k]], [S[k], T[k1]], [S[k], G[2 * k]], [S[k], G[2 * k + 1]], [S[k], G[(2 * k + 2) % 16]], [T[k], G[2 * k]]);
+    }
+    return { G, facets, lines };
+  }
+
+  // draw: 0..1 line draw-on. fill: 0..1 facet fill. light: brightness multiplier.
+  function stone(ctx, cx, cy, r, t, o) {
+    const { draw = 1, fill = 1, light = 1, color = 'G' } = o;
+    const geo = brilliantGeometry(cx, cy, r);
+    const tc = tint(color);
+
+    if (fill > 0) {
+      ctx.save();
+      ctx.globalAlpha = fill;
+      // Soft shadow under the stone
+      const sh = ctx.createRadialGradient(cx, cy + r * 0.1, r * 0.6, cx, cy + r * 0.1, r * 1.35);
+      sh.addColorStop(0, 'rgba(0,0,0,0.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy + r * 0.1, r * 1.35, 0, 7); ctx.fill();
+
+      const sweep = t * 0.9;
+      geo.facets.forEach((f, i) => {
+        const base = f.kind === 'table' ? 0.55 : f.kind === 'star' ? 0.5 : f.kind === 'kite' ? 0.4 : 0.3;
+        const flick = 0.5 + 0.5 * Math.sin(f.ang * 3 + sweep + i * 1.7);
+        const b = clamp((base + 0.75 * flick * flick - 0.2) * light, 0, 1.2);
+        // Dark facets fall to ink, mid facets carry the body tint, bright ones go to white
+        const ink = [22, 22, 26], white = [255, 253, 246];
+        let c = b < 0.75
+          ? [lerp(ink[0], tc[0], b / 0.75), lerp(ink[1], tc[1], b / 0.75), lerp(ink[2], tc[2], b / 0.75)]
+          : [lerp(tc[0], white[0], (b - 0.75) / 0.45), lerp(tc[1], white[1], (b - 0.75) / 0.45), lerp(tc[2], white[2], (b - 0.75) / 0.45)];
+        // Fire: now and then a facet catches a flash of spectral color
+        if (i % 5 === 2 && flick > 0.82 && light > 0.5) {
+          const hue = (i * 47 + t * 40) % 360, k = (flick - 0.82) / 0.18 * 0.55 * light;
+          const fc = hue < 120 ? [255, 120 + hue, 80] : hue < 240 ? [90, 200, 255] : [200, 120, 255];
+          c = [lerp(c[0], fc[0], k), lerp(c[1], fc[1], k), lerp(c[2], fc[2], k)];
+        }
+        ctx.fillStyle = rgb(c);
+        ctx.beginPath();
+        f.pts.forEach((p, j) => j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        ctx.closePath(); ctx.fill();
+      });
+      // Light sweep across the face
+      ctx.save();
+      ctx.beginPath(); geo.G.forEach((p, j) => j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.clip();
+      const sx = cx + r * 2.4 * (((t * 0.28) % 1.6) - 0.8) * 1.6;
+      const lg = ctx.createLinearGradient(sx - r * 0.5, cy - r, sx + r * 0.5, cy + r);
+      lg.addColorStop(0, 'rgba(255,250,235,0)'); lg.addColorStop(0.5, `rgba(255,250,235,${0.35 * light})`); lg.addColorStop(1, 'rgba(255,250,235,0)');
+      ctx.fillStyle = lg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Facet lines draw on in sequence
+    if (draw > 0) {
+      ctx.save();
+      ctx.strokeStyle = fill > 0.5 ? `rgba(255,248,230,${0.28 + 0.2 * (1 - fill)})` : P.goldLt;
+      ctx.lineWidth = Math.max(1.5, r / 160);
+      ctx.lineCap = 'round';
+      const n = geo.lines.length;
+      geo.lines.forEach(([a, b], i) => {
+        const k = outCubic(clamp(draw * 1.6 - (i / n) * 0.6));
+        if (k <= 0) return;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(lerp(a[0], b[0], k), lerp(a[1], b[1], k)); ctx.stroke();
+      });
+      // Girdle
+      const gk = outCubic(clamp(draw * 1.4));
+      ctx.lineWidth = Math.max(2, r / 110);
+      ctx.strokeStyle = fill > 0.5 ? 'rgba(255,248,230,0.55)' : P.goldLt;
+      ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + gk * Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Four-point twinkles around the stone
+  function twinkles(ctx, cx, cy, r, t, alpha, count = 7) {
+    const rand = rng(41);
+    for (let i = 0; i < count; i++) {
+      const ang = rand() * Math.PI * 2, dist = r * (1.05 + rand() * 0.55);
+      const x = cx + Math.cos(ang) * dist, y = cy + Math.sin(ang) * dist * 0.9;
+      const ph = rand() * 6.28, sp = 1.4 + rand() * 1.6;
+      const k = Math.pow(Math.max(0, Math.sin(t * sp + ph)), 6) * alpha;
+      if (k < 0.02) continue;
+      const s = r * (0.06 + rand() * 0.07) * (0.6 + 0.4 * k);
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.fillStyle = '#FFF8E6';
+      ctx.beginPath();
+      ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y);
+      ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y);
+      ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Horizontal scale with a marker that glides to `pos` (0..1).
+  // labels: [{t, p}] placed at p along the track.
+  function scale(ctx, x, y, w, labels, pos, k, o = {}) {
+    const { appear = 1, active = -1, sc = 1, fontSize = 27 } = o;
+    ctx.save();
+    ctx.globalAlpha = appear;
+    const drawn = w * outCubic(appear);
+    ctx.strokeStyle = P.line; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + drawn, y); ctx.stroke();
+    // Filled part up to the marker
+    const mx = x + w * pos * k;
+    const fg = ctx.createLinearGradient(x, 0, mx, 0);
+    fg.addColorStop(0, 'rgba(201,162,75,0.15)'); fg.addColorStop(1, P.gold);
+    ctx.strokeStyle = fg; ctx.lineWidth = 4;
+    if (k > 0) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mx, y); ctx.stroke(); }
+
+    ctx.font = `400 ${fontSize * sc}px ${SERIF}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    labels.forEach((l, i) => {
+      const lx = x + w * l.p;
+      ctx.fillStyle = i === active && k > 0.98 ? P.goldLt : P.muted;
+      ctx.fillRect(lx - 1, y - 9, 2, 18);
+      if (l.t) ctx.fillText(l.t, lx, y + 22 * sc);
+    });
+    // Marker: gold diamond with a halo
+    if (k > 0) {
+      const halo = ctx.createRadialGradient(mx, y, 0, mx, y, 46 * sc);
+      halo.addColorStop(0, 'rgba(228,199,127,0.55)'); halo.addColorStop(1, 'rgba(228,199,127,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, y, 46 * sc, 0, 7); ctx.fill();
+      const s = 15 * sc;
+      ctx.fillStyle = P.goldLt;
+      ctx.beginPath(); ctx.moveTo(mx, y - s); ctx.lineTo(mx + s, y); ctx.lineTo(mx, y + s); ctx.lineTo(mx - s, y); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function bigText(ctx, str, x, y, size, a, o = {}) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = o.color || P.ivory;
+    ctx.font = `${o.italic ? 'italic ' : ''}${o.weight || 400} ${size}px ${SERIF}`;
+    ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  function rise(t, a, b) { const k = outCubic(seg(t, a, b)); return { a: k, dy: (1 - k) * 40 }; }
+
+  // ── Clips ──────────────────────────────────────────────────────────────────
+  function drawCarat(ctx, t, W, H, s) {
+    background(ctx, W, H, t); header(ctx, W, 'Carat', t);
+    const { top, bottom, sc } = frame(H);
+    const R = 250 * sc;
+    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 130 * sc], top, bottom);
+    const cx = W / 2, cy = yStone + R * 1.05;
+
+    const count = outQuint(seg(t, 0.9, 3.6));
+    const grow = outBack(seg(t, 0.5, 2.6));
+    const r = R * lerp(0.55, 1, grow) * lerp(0.82, 1, caratPos(s.carat));
+    stone(ctx, cx, cy, r, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.4)), color: s.color });
+    twinkles(ctx, cx, cy, r, t, seg(t, 2.6, 3.4));
+
+    const v = (s.carat * count).toFixed(2);
+    const ra = rise(t, 0.8, 1.6);
+    ctx.save();
+    ctx.globalAlpha = ra.a;
+    ctx.font = `400 ${210 * sc}px ${SERIF}`;
+    const numW = ctx.measureText(s.carat.toFixed(2)).width;
+    ctx.font = `italic 400 ${70 * sc}px ${SERIF}`;
+    const unitW = ctx.measureText(' ct').width;
+    ctx.restore();
+    const left = cx - (numW + unitW) / 2;
+    bigText(ctx, v, left + numW, yNum + 190 * sc + ra.dy, 210 * sc, ra.a, { align: 'right' });
+    bigText(ctx, ' ct', left + numW, yNum + 190 * sc + ra.dy, 70 * sc, ra.a, { align: 'left', italic: true, color: P.goldLt });
+    const sub = rise(t, 3.4, 4.2);
+    bigText(ctx, 'Weight, not size. One carat is 0.2 grams.', cx, yNum + 270 * sc + sub.dy * 0.5, 34 * sc, sub.a, { italic: true, color: P.body });
+
+    const ticks = [0.5, 1, 2, 3, 4, 5].map(c => ({ t: c + '', p: caratPos(c) }));
+    scale(ctx, 150, yScale + 40 * sc, W - 300, ticks, caratPos(s.carat), count, { appear: outCubic(seg(t, 1.2, 2.2)), sc });
+    footer(ctx, W, H, t);
+  }
+
+  function drawColor(ctx, t, W, H, s) {
+    background(ctx, W, H, t); header(ctx, W, 'Color', t);
+    const { top, bottom, sc } = frame(H);
+    const R = 230 * sc;
+    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 150 * sc], top, bottom);
+    const cx = W / 2, cy = yStone + R * 1.05;
+    const gi = COLORS.indexOf(s.color);
+
+    const k = inOutCubic(seg(t, 1.4, 3.8));
+    const shown = COLORS[Math.round(gi * k)];
+    stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: shown });
+    twinkles(ctx, cx, cy, R, t, seg(t, 3.6, 4.4));
+
+    const ra = rise(t, 0.8, 1.6);
+    bigText(ctx, shown, cx, yNum + 200 * sc + ra.dy, 230 * sc, ra.a);
+    const sub = rise(t, 3.8, 4.6);
+    bigText(ctx, COLOR_GROUP(s.color), cx, yNum + 280 * sc + sub.dy * 0.5, 40 * sc, sub.a, { italic: true, color: P.goldLt });
+
+    // Tinted D to Z strip
+    const x = 120, w = W - 240, y = yScale + 30 * sc, h = 46 * sc;
+    const ap = outCubic(seg(t, 0.8, 1.8));
+    ctx.save();
+    ctx.globalAlpha = ap;
+    const cw = w / COLORS.length;
+    COLORS.forEach((c, i) => {
+      const tc = tint(c);
+      ctx.fillStyle = rgb(tc, 0.95);
+      const reveal = clamp(ap * COLORS.length - i);
+      ctx.fillRect(x + i * cw, y, cw * reveal - 2, h);
+    });
+    ctx.font = `400 ${22 * sc}px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ['D', 'G', 'K', 'N', 'S', 'Z'].forEach(c => {
+      const i = COLORS.indexOf(c);
+      ctx.fillStyle = P.muted; ctx.fillText(c, x + (i + 0.5) * cw, y + h + 16 * sc);
+    });
+    // Marker ring around the active letter
+    const mx = x + (gi * k + 0.5) * cw;
+    ctx.strokeStyle = P.goldLt; ctx.lineWidth = 4;
+    if (t > 1.4) {
+      ctx.strokeRect(mx - cw / 2 - 4, y - 8, cw + 8, h + 16);
+      ctx.fillStyle = P.goldLt;
+      ctx.beginPath(); ctx.moveTo(mx - 12 * sc, y - 26 * sc); ctx.lineTo(mx + 12 * sc, y - 26 * sc); ctx.lineTo(mx, y - 12 * sc); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    footer(ctx, W, H, t);
+  }
+
+  function inclusionsOf(s, cx, cy, r) {
+    const n = INCLUSIONS[CLARITY.indexOf(s.clarity)];
+    const rand = rng(1234);
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * 0.78;
+      list.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, s: r * (0.012 + rand() * 0.02) * (1 + CLARITY.indexOf(s.clarity) * 0.08), feather: rand() < 0.3, ang: rand() * 3.14 });
+    }
+    return list;
+  }
+  function drawInclusions(ctx, list, a) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    list.forEach(p => {
+      ctx.fillStyle = 'rgba(20,16,10,0.85)';
+      if (p.feather) {
+        ctx.strokeStyle = 'rgba(30,24,14,0.75)'; ctx.lineWidth = p.s * 0.6;
+        ctx.beginPath(); ctx.moveTo(p.x - Math.cos(p.ang) * p.s * 2.4, p.y - Math.sin(p.ang) * p.s * 2.4);
+        ctx.lineTo(p.x + Math.cos(p.ang) * p.s * 2.4, p.y + Math.sin(p.ang) * p.s * 2.4); ctx.stroke();
+      } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill(); }
+    });
+    ctx.restore();
+  }
+
+  function drawClarity(ctx, t, W, H, s) {
+    background(ctx, W, H, t); header(ctx, W, 'Clarity', t);
+    const { top, bottom, sc } = frame(H);
+    const R = 240 * sc;
+    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 130 * sc], top, bottom);
+    const cx = W / 2, cy = yStone + R * 1.05;
+    const ci = CLARITY.indexOf(s.clarity);
+    const so = { draw: seg(t, 0.2, 1.4), fill: outCubic(seg(t, 0.9, 2.0)), color: 'E' };
+    stone(ctx, cx, cy, R, t, so);
+    const inc = inclusionsOf(s, cx, cy, R);
+    drawInclusions(ctx, inc, 0.5 * seg(t, 2.0, 2.6));
+
+    // Loupe sweeps across, magnifying what it passes over
+    const lk = inOutCubic(seg(t, 1.8, 4.6));
+    if (lk > 0) {
+      const ang = lerp(-2.6, 0.6, lk);
+      const lx = cx + Math.cos(ang) * R * 0.42;
+      const ly = cy + Math.sin(ang) * R * 0.42;
+      const lr = R * 0.5, mag = 1.9;
+      const la = t > 4.6 ? 1 : outCubic(seg(t, 1.8, 2.3));
+      ctx.save();
+      ctx.globalAlpha = la;
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.clip();
+      ctx.fillStyle = P.bg1; ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+      ctx.translate(lx, ly); ctx.scale(mag, mag); ctx.translate(-lx, -ly);
+      stone(ctx, cx, cy, R, t, { draw: 0, fill: 1, color: 'E' });
+      drawInclusions(ctx, inc, 1);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = la;
+      ctx.strokeStyle = P.goldLt; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.stroke();
+      ctx.lineWidth = 14; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(lx + lr * 0.72, ly + lr * 0.72); ctx.lineTo(lx + lr * 1.15, ly + lr * 1.15); ctx.stroke();
+      ctx.restore();
+    }
+
+    const ra = rise(t, 0.8, 1.6);
+    const shown = CLARITY[Math.round(ci * inOutCubic(seg(t, 1.4, 3.6)))];
+    bigText(ctx, shown, cx, yNum + 190 * sc + ra.dy, 190 * sc, ra.a);
+    const sub = rise(t, 3.8, 4.6);
+    bigText(ctx, CLARITY_NAME[s.clarity], cx, yNum + 270 * sc + sub.dy * 0.5, 38 * sc, sub.a, { italic: true, color: P.goldLt });
+
+    const labels = CLARITY.map((c, i) => ({ t: ['FL', 'VVS1', 'VS1', 'SI1', 'I1', 'I3'].includes(c) ? c : '', p: i / (CLARITY.length - 1) }));
+    scale(ctx, 140, yScale + 40 * sc, W - 280, labels, ci / (CLARITY.length - 1), inOutCubic(seg(t, 1.4, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ci, sc, fontSize: 22 });
+    footer(ctx, W, H, t);
+  }
+
+  function drawCut(ctx, t, W, H, s) {
+    background(ctx, W, H, t); header(ctx, W, 'Cut', t);
+    const { top, bottom, sc } = frame(H);
+    const R = 230 * sc;
+    const [yStone, yNum, yScale] = stack([R * 2.1, 300 * sc, 130 * sc], top, bottom);
+    const cx = W / 2, cy = yStone + R * 1.05;
+    const ki = CUTS.indexOf(s.cut);
+    const power = [1, 0.8, 0.6, 0.42, 0.28][ki];
+    const rays = [16, 12, 9, 6, 4][ki];
+
+    // Light return: rays burst out of the stone once the facets are in
+    const rk = outCubic(seg(t, 2.2, 3.6));
+    if (rk > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < rays; i++) {
+        const ang = -Math.PI / 2 + (i / rays) * Math.PI * 2 + t * 0.12;
+        const pulse = 0.75 + 0.25 * Math.sin(t * 2 + i * 1.3);
+        const len = R * (0.9 + 1.1 * power) * rk * pulse;
+        const x0 = cx + Math.cos(ang) * R * 0.92, y0 = cy + Math.sin(ang) * R * 0.92;
+        const x1 = cx + Math.cos(ang) * (R + len), y1 = cy + Math.sin(ang) * (R + len);
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, `rgba(255,240,200,${0.55 * power})`); g.addColorStop(1, 'rgba(255,240,200,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 10 * sc; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), light: lerp(1, power + 0.15, seg(t, 2.2, 3.6)), color: s.color });
+    twinkles(ctx, cx, cy, R, t, seg(t, 3.2, 4) * power, Math.round(3 + 6 * power));
+
+    const ra = rise(t, 0.8, 1.6);
+    const shown = CUTS[Math.round(ki * inOutCubic(seg(t, 1.6, 3.6)))];
+    bigText(ctx, shown, cx, yNum + 180 * sc + ra.dy, 140 * sc, ra.a);
+    const sub = rise(t, 3.8, 4.6);
+    bigText(ctx, 'How well the stone returns light', cx, yNum + 260 * sc + sub.dy * 0.5, 36 * sc, sub.a, { italic: true, color: P.goldLt });
+
+    const labels = CUTS.map((c, i) => ({ t: c, p: i / (CUTS.length - 1) }));
+    scale(ctx, 160, yScale + 40 * sc, W - 320, labels, ki / (CUTS.length - 1), inOutCubic(seg(t, 1.6, 3.6)), { appear: outCubic(seg(t, 1.0, 2.0)), active: ki, sc, fontSize: 22 });
+    footer(ctx, W, H, t);
+  }
+
+  function drawAll(ctx, t, W, H, s) {
+    background(ctx, W, H, t); header(ctx, W, 'Spec card', t);
+    const { top, bottom, sc } = frame(H);
+    const R = 210 * sc;
+    const rowH = 190 * sc;
+    const [yStone, yRows] = stack([R * 2.2, rowH * 4], top, bottom);
+    const cx = W / 2, cy = yStone + R * 1.1;
+    stone(ctx, cx, cy, R, t, { draw: seg(t, 0.2, 1.6), fill: outCubic(seg(t, 1.2, 2.3)), color: s.color });
+    twinkles(ctx, cx, cy, R, t, seg(t, 6.2, 7));
+
+    const rows = [
+      { k: 'Carat',   v: c => (s.carat * c).toFixed(2) + ' ct', pos: caratPos(s.carat) },
+      { k: 'Color',   v: c => COLORS[Math.round(COLORS.indexOf(s.color) * c)], pos: COLORS.indexOf(s.color) / (COLORS.length - 1), note: COLOR_GROUP(s.color) },
+      { k: 'Clarity', v: c => CLARITY[Math.round(CLARITY.indexOf(s.clarity) * c)], pos: CLARITY.indexOf(s.clarity) / (CLARITY.length - 1), note: CLARITY_NAME[s.clarity] },
+      { k: 'Cut',     v: c => CUTS[Math.round(CUTS.indexOf(s.cut) * c)], pos: CUTS.indexOf(s.cut) / (CUTS.length - 1) },
+    ];
+    const x0 = 130, x1 = W - 130;
+    rows.forEach((row, i) => {
+      const t0 = 2.0 + i * 0.9;
+      const ap = rise(t, t0, t0 + 0.7);
+      const c = inOutCubic(seg(t, t0 + 0.2, t0 + 1.6));
+      const y = yRows + i * rowH + ap.dy * 0.5;
+      ctx.save();
+      ctx.globalAlpha = ap.a;
+      ctx.fillStyle = P.gold; ctx.font = `400 ${28 * sc}px ${SERIF}`; ctx.textBaseline = "alphabetic";
+      spaced(ctx, row.k.toUpperCase(), x0, y + 64 * sc, 6, "left");
+      ctx.fillStyle = P.ivory; ctx.font = `400 ${84 * sc}px ${SERIF}`; ctx.textAlign = "right";
+      ctx.fillText(row.v(c), x1, y + 80 * sc);
+      if (row.note) {
+        ctx.fillStyle = P.muted; ctx.font = `italic ${26 * sc}px ${SERIF}`; ctx.textAlign = 'left';
+        ctx.globalAlpha = ap.a * seg(t, t0 + 1.4, t0 + 2);
+        ctx.fillText(row.note, x0, y + 106 * sc);
+      }
+      ctx.restore();
+      scale(ctx, x0, y + 150 * sc, x1 - x0, [], row.pos, c, { appear: ap.a, sc: sc * 0.75 });
+    });
+    footer(ctx, W, H, t);
+  }
+
+  const DRAW = { carat: drawCarat, color: drawColor, clarity: drawClarity, cut: drawCut, all: drawAll };
+
+  function render(ctx, clip, t, W, H, stoneData) {
+    ctx.save();
+    DRAW[clip](ctx, t, W, H, stoneData);
+    // Fade from black at the very start so loops and exports open cleanly
+    const fin = 1 - seg(t, 0, 0.35);
+    if (fin > 0) { ctx.fillStyle = `rgba(11,9,6,${fin})`; ctx.fillRect(0, 0, W, H); }
+    ctx.restore();
+  }
+
+  // ── Export ─────────────────────────────────────────────────────────────────
+  let muxerLib = null;
+  function loadMuxer() {
+    if (muxerLib) return muxerLib;
+    muxerLib = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.min.js';
+      s.onload = () => res(window.Mp4Muxer);
+      s.onerror = () => { muxerLib = null; rej(new Error('muxer')); };
+      document.head.appendChild(s);
+    });
+    return muxerLib;
+  }
+
+  async function pickCodec(W, H) {
+    for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42002a']) {
+      try {
+        const cfg = { codec, width: W, height: H, bitrate: 10e6, framerate: FPS };
+        // Some browsers never answer this check; give up after a few seconds
+        const r = await Promise.race([VideoEncoder.isConfigSupported(cfg), new Promise(res => setTimeout(() => res({}), 4000))]);
+        if (r.supported) return cfg;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function exportWebCodecs(clip, fmt, stoneData, onProgress) {
+    const [W, H] = FORMATS[fmt];
+    const cfg = await pickCodec(W, H);
+    if (!cfg) return null;
+    const { Muxer, ArrayBufferTarget } = await loadMuxer();
+    const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H }, fastStart: 'in-memory' });
+    let err = null;
+    const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { err = e; } });
+    enc.configure(cfg);
+
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const frames = Math.round(CLIPS[clip].dur * FPS);
+    for (let i = 0; i < frames; i++) {
+      if (err) throw err;
+      render(ctx, clip, i / FPS, W, H, stoneData);
+      const vf = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      enc.encode(vf, { keyFrame: i % (FPS * 2) === 0 });
+      vf.close();
+      if (enc.encodeQueueSize > 8 || i % 6 === 0) {
+        onProgress(i / frames);
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    await enc.flush();
+    enc.close();
+    muxer.finalize();
+    return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4' };
+  }
+
+  // Fallback: record the canvas in real time. Takes as long as the clip.
+  async function exportRecorder(clip, fmt, stoneData, onProgress) {
+    const [W, H] = FORMATS[fmt];
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(cv.captureStream(FPS), { mimeType: type, videoBitsPerSecond: 10e6 });
+    const chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    const done = new Promise(r => { rec.onstop = r; });
+    const dur = CLIPS[clip].dur;
+    render(ctx, clip, 0, W, H, stoneData);
+    rec.start();
+    const t0 = performance.now();
+    await new Promise(resolve => {
+      (function tick() {
+        const t = (performance.now() - t0) / 1000;
+        render(ctx, clip, Math.min(t, dur), W, H, stoneData);
+        onProgress(t / dur);
+        if (t < dur) requestAnimationFrame(tick); else resolve();
+      })();
+    });
+    rec.stop();
+    await done;
+    const isMp4 = type.startsWith('video/mp4');
+    return { blob: new Blob(chunks, { type: isMp4 ? 'video/mp4' : 'video/webm' }), ext: isMp4 ? 'mp4' : 'webm' };
+  }
+
+  async function exportClip(clip, fmt, stoneData, onProgress) {
+    if ('VideoEncoder' in window) {
+      try {
+        const out = await exportWebCodecs(clip, fmt, stoneData, onProgress);
+        if (out) return out;
+      } catch (e) {
+        // A tainted logo can block VideoFrame. Retry once without it.
+        if (logoOK && e && e.name === 'SecurityError') { logoOK = false; return exportClip(clip, fmt, stoneData, onProgress); }
+        console.warn('WebCodecs export failed, using MediaRecorder', e);
+      }
+    }
+    if ('MediaRecorder' in window) return exportRecorder(clip, fmt, stoneData, onProgress);
+    throw new Error('This browser cannot record video.');
+  }
+
+  window.FourCsMotion = { COLORS, CLARITY, CUTS, CLIPS, FORMATS, CARAT_MIN, CARAT_MAX, render, exportClip, tint };
+})();
