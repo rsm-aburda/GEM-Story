@@ -1,12 +1,12 @@
 /*
- * GEM Sticker button for GIA Report Check.
+ * GEM Story button for GIA Report Check.
  *
  *   <script src="https://rsm-aburda.github.io/GEM-Story/embed.js" defer></script>
  *   <div data-gem-sticker="6495581397"></div>
  *
  * Report Check renders the element with the report being viewed. It becomes a
  * button (or, if it already has content, is wired up as-is). Clicking opens the
- * compact GEM Sticker widget for that report in an overlay, where the viewer
+ * compact GEM Story widget for that report in an overlay, where the viewer
  * can customize, copy or share it.
  * Optional: data-gem-theme="light" for a light button.
  */
@@ -47,10 +47,10 @@
   function open(report) {
     var ov = document.createElement('div');
     ov.className = 'gems-ov';
-    ov.innerHTML = '<div class="gems-box" role="dialog" aria-label="GEM Sticker">' +
+    ov.innerHTML = '<div class="gems-box" role="dialog" aria-label="GEM Story">' +
       '<button class="gems-x" aria-label="Close">&times;</button>' +
-      '<iframe allow="clipboard-write; web-share" title="GEM Sticker" src="' +
-      BASE + 'sticker.html?embed=1&report=' + encodeURIComponent(report) + '"></iframe></div>';
+      '<iframe allow="clipboard-write; web-share" title="GEM Story" src="' +
+      BASE + 'index.html?embed=1&report=' + encodeURIComponent(report) + '"></iframe></div>';
 
     function close() {
       ov.classList.remove('open');
@@ -75,7 +75,7 @@
       target = document.createElement('button');
       target.type = 'button';
       target.className = 'gems-btn' + (el.getAttribute('data-gem-theme') === 'light' ? ' light' : '');
-      target.innerHTML = GEM + '<span>GEM Sticker<small>Share this stone&rsquo;s GIA report</small></span>';
+      target.innerHTML = GEM + '<span>GEM Story<small>Share this stone&rsquo;s GIA report</small></span>';
       el.appendChild(target);
     }
     target.addEventListener('click', function (e) { e.preventDefault(); open(report); });
