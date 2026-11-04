@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEM Studio (WIP) by GIA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── DESIGN TOKENS (shared with GEM Story) ─────────────────────────── */
+    :root {
+      --bg:      #17130D;
+      --bg-deep: #110E09;
+      --card:    #1F1810;
+      --card-hi: #271E13;
+      --stroke:  #4A3D22;
+      --stroke-soft: rgba(74,61,34,0.55);
+      --gold:    #C9A24B;
+      --gold-lt: #E4C77F;
+      --ivory:   #F3EAD9;
+      --body:    #D8D0C0;
+      --muted:   #9A8F79;
+      --ease:    cubic-bezier(.2,.7,.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Georgia', serif;
+      background: var(--bg);
+      color: var(--ivory);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+    a { color: inherit; }
+    button { font-family: inherit; }
+
+    .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .eyebrow { font-size: 10px; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); }
+    .wip {
+      display: inline-block; font-size: 9px; letter-spacing: 1.5px; padding: 2px 7px; margin-left: 6px;
+      border: 1px solid var(--stroke); border-radius: 999px; color: var(--muted); vertical-align: middle;
+    }
+
+    /* ── BUTTONS ─────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 14px 24px; border-radius: 10px; font-size: 11px; letter-spacing: 2px;
+      text-transform: uppercase; text-decoration: none; cursor: pointer;
+      border: 1px solid transparent; white-space: nowrap;
+      transition: opacity 0.2s, transform 0.15s, border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), #A87D28); color: var(--bg); font-weight: 700; }
+    .btn-gold:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-line { background: transparent; border-color: var(--stroke); color: var(--body); }
+    .btn-line:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-sm { padding: 9px 16px; font-size: 10px; letter-spacing: 1.5px; }
+
+    /* ── NAV ─────────────────────────────────────────────────────────────── */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(23,19,13,0.86);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--stroke-soft);
+    }
+    .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 62px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .brand img { height: 15px; opacity: 0.8; }
+    .brand-name {
+      font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--ivory); padding-left: 12px; border-left: 1px solid var(--stroke);
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .nav-links a {
+      font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); text-decoration: none; transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--gold); }
+    @media (max-width: 760px) { .nav-links { display: none; } }
+
+    /* ── HERO ────────────────────────────────────────────────────────────── */
+    .hero {
+      padding: 92px 0 84px;
+      background:
+        radial-gradient(55% 60% at 78% 45%, rgba(201,162,75,0.13) 0%, transparent 70%),
+        radial-gradient(40% 50% at 10% 10%, rgba(180,120,60,0.06) 0%, transparent 60%),
+        var(--bg);
+      border-bottom: 1px solid var(--stroke-soft);
+    }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; }
+    .hero h1 {
+      font-size: clamp(36px, 5.2vw, 60px); line-height: 1.06; font-weight: 700;
+      letter-spacing: 0.5px; margin: 18px 0 20px;
+    }
+    .hero h1 em { font-style: italic; color: var(--gold-lt); font-weight: 400; }
+    .hero p.lede { font-size: 17px; color: var(--body); max-width: 480px; }
+
+    .lookup { margin-top: 34px; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
+    .lookup-row { display: flex; gap: 10px; }
+    .lookup input {
+      flex: 1; min-width: 0; font-size: 17px; padding: 14px 18px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(212,175,106,0.25);
+      border-radius: 10px; color: var(--ivory); font-family: inherit; letter-spacing: 2px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .lookup input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,106,0.08); }
+    .lookup input::placeholder { color: #5a5242; letter-spacing: 1px; }
+    .lookup-hint { font-size: 12px; color: var(--muted); }
+    .lookup-hint button {
+      background: none; border: none; color: var(--gold); cursor: pointer; font-size: 12px;
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+
+    /* Hero art: a stack of three verified "shots" */
+    .hero-art { position: relative; height: 400px; }
+    .hero-art .shot { position: absolute; width: 58%; aspect-ratio: 1; }
+    .hero-art .shot:nth-child(1) { left: 0;   top: 40px;  transform: rotate(-5deg); }
+    .hero-art .shot:nth-child(2) { right: 0;  top: 0;     transform: rotate(4deg); }
+    .hero-art .shot:nth-child(3) { left: 22%; bottom: 0;  transform: rotate(-1deg); z-index: 2; }
+
+    /* ── PHOTO FRAME (line-art mockup of a GIA studio shot) ─────────────── */
+    .shot {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background:
+        radial-gradient(70% 60% at 50% 42%, rgba(243,234,217,0.07) 0%, transparent 70%),
+        linear-gradient(180deg, #221B12 0%, #15110B 100%);
+      border: 1px solid var(--stroke-soft);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .shot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .shot .slot-label {
+      position: absolute; top: 10px; left: 12px; font-size: 9px; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .shot .mock-label {
+      position: absolute; top: 10px; right: 12px; font-size: 8px; letter-spacing: 1.5px;
+      text-transform: uppercase; color: #6d644f; border: 1px dashed #4a412e; padding: 1px 6px; border-radius: 4px;
+    }
+    .badge {
+      position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px 4px 6px; border-radius: 999px;
+      background: rgba(13,11,8,0.82); border: 1px solid rgba(201,162,75,0.45);
+      font-size: 9px; letter-spacing: 1px; color: var(--gold-lt); white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+    .badge i {
+      width: 13px; height: 13px; border-radius: 50%; background: var(--gold); color: var(--bg);
+      display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 9px; font-weight: 700;
+    }
+    .badge.sm { font-size: 8px; padding: 2px 7px 2px 4px; left: 6px; bottom: 6px; }
+    .badge.sm i { width: 10px; height: 10px; font-size: 7px; }
+
+    /* 360 spin */
+    @keyframes spin360 { 0% { transform: scaleX(1); } 25% { transform: scaleX(0.35); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(-0.35); } 100% { transform: scaleX(1); } }
+    .spin { transform-box: fill-box; transform-origin: center; animation: spin360 5s linear infinite; }
+
+    /* ── SECTIONS ────────────────────────────────────────────────────────── */
+    section { padding: 72px 0; border-bottom: 1px solid var(--stroke-soft); }
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; flex-wrap: wrap; }
+    .sec-head h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.15; margin-top: 10px; font-weight: 700; }
+    .sec-head h2 em { font-style: italic; color: var(--gold-lt); font-weight: 400; }
+    .sec-head p { color: var(--body); font-size: 14px; max-width: 420px; }
+
+    #piece { display: none; }
+    body.has-piece #piece { display: block; }
+    #empty { text-align: center; color: var(--muted); font-size: 14px; padding: 56px 0; }
+    body.has-piece #empty { display: none; }
+
+    /* Piece header */
+    .piece-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+      padding: 18px 22px; border: 1px solid var(--stroke-soft); border-radius: 14px; background: var(--card);
+      margin-bottom: 22px;
+    }
+    .piece-head h3 { font-size: 22px; font-weight: 700; }
+    .piece-head .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .owner-chip {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--gold-lt); border: 1px solid rgba(201,162,75,0.4);
+      padding: 7px 12px; border-radius: 999px;
+    }
+    .owner-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #7FBF8A; }
+
+    /* Gallery */
+    .gallery { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    .gallery .main { aspect-ratio: 1; }
+    .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: start; }
+    .thumbs .shot { aspect-ratio: 1; cursor: pointer; box-shadow: none; transition: border-color 0.2s, transform 0.15s; }
+    .thumbs .shot:hover { transform: translateY(-2px); }
+    .thumbs .shot.active { border-color: var(--gold); }
+    .thumbs .shot .slot-label { font-size: 8px; letter-spacing: 1.2px; top: 7px; left: 8px; }
+    .gallery-actions { grid-column: 2; display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .gallery-note { font-size: 12px; color: var(--muted); grid-column: 2; }
+
+    /* Send to */
+    .dests { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 22px; }
+    .dest {
+      padding: 16px 10px; border-radius: 12px; border: 1px solid var(--stroke); background: var(--card);
+      color: var(--body); cursor: pointer; text-align: center; transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .dest b { display: block; font-size: 14px; color: var(--ivory); }
+    .dest span { display: block; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .dest:hover { border-color: var(--gold); }
+    .dest.active { border-color: var(--gold); background: var(--card-hi); }
+    .dest.active b { color: var(--gold-lt); }
+
+    /* Mock browser frame for the listing preview */
+    .browser { border: 1px solid var(--stroke); border-radius: 14px; overflow: hidden; background: #F7F3EC; color: #2a241b; }
+    .browser-bar {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #E9E2D6; border-bottom: 1px solid #d8cfbf;
+    }
+    .browser-bar .dots { display: flex; gap: 5px; }
+    .browser-bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #c9bfae; }
+    .browser-bar .url {
+      flex: 1; font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 11px; color: #776d5c;
+      background: #F7F3EC; border-radius: 6px; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .browser-bar .tag { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #8a7f6c; }
+    .listing { padding: 26px; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+
+    /* Product-page listing */
+    .lp { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; }
+    .lp-photos .shot { aspect-ratio: 1; box-shadow: none; }
+    .lp-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+    .lp-strip .shot { aspect-ratio: 1; border-radius: 6px; }
+    .lp-store { font-size: 11px; color: #8a7f6c; letter-spacing: 0.5px; }
+    .lp h4 { font-size: 21px; line-height: 1.25; margin: 6px 0 10px; font-weight: 600; color: #1f1a12; }
+    .lp .price { font-size: 13px; color: #8a7f6c; margin-bottom: 16px; }
+    .lp .price b { font-size: 20px; color: #2a241b; margin-right: 6px; }
+    .specs { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px; }
+    .specs td { padding: 7px 0; border-bottom: 1px solid #e3dbcd; }
+    .specs td:first-child { color: #8a7f6c; width: 42%; }
+    .bullets { font-size: 13px; padding-left: 18px; margin-bottom: 18px; color: #3b3326; }
+    .bullets li { margin-bottom: 5px; }
+    .lp-verify { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .report-link { font-size: 13px; color: #8a6418; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .fake-cta {
+      margin-top: 18px; width: 100%; padding: 13px; border-radius: 999px; border: none; cursor: pointer;
+      background: #2a241b; color: #F7F3EC; font-size: 13px; font-family: inherit; font-weight: 600;
+    }
+
+    /* Instagram-style post */
+    .ig { max-width: 420px; margin: 0 auto; background: #fff; border: 1px solid #e3dbcd; border-radius: 10px; overflow: hidden; }
+    .ig-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
+    .ig-head i { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #d8c39a, #8a6a2c); }
+    .ig-photo { position: relative; aspect-ratio: 1; }
+    .ig-photo .shot { position: absolute; inset: 0; border-radius: 0; border: none; box-shadow: none; }
+    .ig-photo .gs { position: absolute; right: 12px; bottom: 12px; transform: scale(0.82); transform-origin: bottom right; }
+    .ig-dots { display: flex; justify-content: center; gap: 4px; padding: 8px 0 2px; }
+    .ig-dots i { width: 5px; height: 5px; border-radius: 50%; background: #d3cabb; }
+    .ig-dots i:first-child { background: #3b82f6; }
+    .ig-cap { padding: 6px 12px 14px; font-size: 13px; line-height: 1.5; }
+    .ig-cap a { color: #1d4f91; text-decoration: none; }
+
+    /* Trade-platform row */
+    .trade { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .trade th { text-align: left; font-weight: 600; color: #8a7f6c; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 8px 10px; border-bottom: 2px solid #d8cfbf; }
+    .trade td { padding: 10px; border-bottom: 1px solid #e3dbcd; white-space: nowrap; }
+    .trade tr.mine td { background: #FBF4E3; }
+    .trade tr.other td { color: #a39985; }
+    .trade-media { display: flex; gap: 4px; }
+    .trade-media .shot { width: 34px; height: 34px; border-radius: 4px; box-shadow: none; }
+    .trade-wrap { overflow-x: auto; }
+    .trade-detail { display: grid; grid-template-columns: 1fr auto; gap: 24px; margin-top: 22px; align-items: start; }
+    .trade-detail .lp-strip { margin-top: 0; }
+
+    .listing-foot {
+      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center;
+      margin-top: 14px; font-size: 12px; color: var(--muted);
+    }
+
+    /* ── GEM STORY STICKER (HTML version of the Card format) ───────────── */
+    .gs {
+      width: 230px; padding: 14px 16px 12px; border-radius: 12px; text-align: center;
+      background: linear-gradient(160deg, #0d0d0d, #181410); color: #f0ece0;
+      border: 1px solid rgba(212,175,106,0.25); font-family: 'Georgia', serif;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .gs .h { font-size: 8px; letter-spacing: 2.5px; text-transform: uppercase; color: #d4af6a; }
+    .gs .v { font-size: 26px; font-weight: 700; margin-top: 4px; line-height: 1.1; }
+    .gs .l { font-size: 7px; letter-spacing: 2px; text-transform: uppercase; color: #6b6253; margin-top: 2px; }
+    .gs .row { display: grid; grid-template-columns: repeat(3, 1fr); margin: 10px 0 8px; border-top: 1px solid rgba(212,175,106,0.18); border-bottom: 1px solid rgba(212,175,106,0.18); }
+    .gs .row div { padding: 7px 2px; }
+    .gs .row div + div { border-left: 1px solid rgba(212,175,106,0.18); }
+    .gs .row b { display: block; font-size: 11px; line-height: 1.2; }
+    .gs .row span { display: block; font-size: 6.5px; letter-spacing: 1.5px; text-transform: uppercase; color: #6b6253; margin-top: 3px; }
+    .gs img { height: 14px; margin: 0 auto; display: block; opacity: 0.9; }
+
+    /* My pieces */
+    .pieces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .pc {
+      display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; text-align: left;
+      padding: 14px; border-radius: 14px; border: 1px solid var(--stroke-soft); background: var(--card);
+      color: var(--ivory); cursor: pointer; transition: border-color 0.2s, transform 0.15s;
+    }
+    .pc:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .pc.active { border-color: var(--gold); background: var(--card-hi); }
+    .pc .shot { aspect-ratio: 1; box-shadow: none; }
+    .pc h4 { font-size: 15px; line-height: 1.3; }
+    .pc .m { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .pc .n { font-size: 10px; letter-spacing: 1px; color: var(--gold); margin-top: 6px; }
+
+    footer { padding: 28px 0 40px; font-size: 12px; color: var(--muted); }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    footer a { color: var(--muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0;
+      background: var(--card-hi); border: 1px solid var(--gold); color: var(--ivory);
+      padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 100; pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .rise { animation: rise 0.6s var(--ease) both; }
+
+    @media (max-width: 900px) {
+      .hero .wrap, .gallery, .lp, .trade-detail { grid-template-columns: 1fr; }
+      .hero-art { height: 320px; max-width: 420px; }
+      .gallery-actions, .gallery-note { grid-column: 1; }
+      .dests { grid-template-columns: repeat(3, 1fr); }
+      .pieces { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 0 16px; }
+      .dests { grid-template-columns: repeat(2, 1fr); }
+      .lookup-row { flex-direction: column; }
+      .listing { padding: 16px; }
+      .lp-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="studio.html">
+      <img src="assets/GIA logo horizontal white.svg" alt="GIA" onerror="this.style.display='none'" />
+      <span class="brand-name">GEM Studio <span class="wip">WIP</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#piece">Photos</a>
+      <a href="#send">Send to</a>
+      <a href="#pieces">My pieces</a>
+      <a href="index.html">GEM Story</a>
+      <a href="library.html">Asset Library</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">GEM Studio (WIP) &middot; Concept</div>
+      <h1>Your piece,<br><em>photographed by GIA.</em></h1>
+      <p class="lede">Photos taken during grading and tied to your GIA report, so every image is verified. No photographer needed.</p>
+      <form class="lookup" onsubmit="event.preventDefault(); lookup();">
+        <div class="lookup-row">
+          <input id="reportInput" inputmode="numeric" autocomplete="off" placeholder="GIA report number" />
+          <button class="btn btn-gold" type="submit">Open my photos</button>
+        </div>
+        <div class="lookup-hint">Try a demo: <button type="button" onclick="useDemo('6495581397')">Diamond</button> &middot; <button type="button" onclick="useDemo('4001')">Ruby</button> &middot; <button type="button" onclick="useDemo('5001')">Pearl</button></div>
+      </form>
+    </div>
+    <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+  </div>
+</header>
+
+<div class="wrap" id="empty">Enter a report number above to open the photos GIA took of that piece.</div>
+
+<div id="piece">
+  <!-- Verified photo gallery -->
+  <section id="photos">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Verified photos</div>
+          <h2>Shot at GIA, <em>tied to the report.</em></h2>
+        </div>
+        <p>Every image carries the report number it was taken under. Line-art mockups stand in for the real studio shots in this demo.</p>
+      </div>
+      <div class="piece-head">
+        <div>
+          <h3 id="pieceTitle"></h3>
+          <div class="meta" id="pieceMeta"></div>
+        </div>
+        <span class="owner-chip">Your assets</span>
+      </div>
+      <div class="gallery">
+        <div class="shot main" id="mainShot"></div>
+        <div>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+        <div class="gallery-actions">
+          <button class="btn btn-line btn-sm" onclick="toast('Demo only: downloads would include all 6 photos plus the 360 spin.')">Download all</button>
+          <a class="btn btn-line btn-sm" id="reportLink" target="_blank" rel="noopener">View GIA report &nearr;</a>
+          <button class="btn btn-gold btn-sm" onclick="document.getElementById('send').scrollIntoView()">Send to&hellip;</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Send to -->
+  <section id="send">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Send to</div>
+          <h2>List it anywhere, <em>verified everywhere.</em></h2>
+        </div>
+        <p>Push the photos, the GEM Story sticker and the report link to wherever you sell. Pick a destination to preview the listing.</p>
+      </div>
+      <div class="dests" id="dests"></div>
+      <div class="browser">
+        <div class="browser-bar">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="url" id="listUrl"></div>
+          <div class="tag">Preview</div>
+        </div>
+        <div class="listing" id="listing"></div>
+      </div>
+      <div class="listing-foot">
+        <span>Mock listing. No real integrations: nothing is sent to any platform.</span>
+        <button class="btn btn-gold btn-sm" id="pushBtn" onclick="push()">Send</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- My pieces -->
+<section id="pieces">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">My pieces</div>
+        <h2>Your library, <em>across every submission.</em></h2>
+      </div>
+      <p>Photos stay with the owner, piece by piece, no matter when or where it was submitted.</p>
+    </div>
+    <div class="pieces" id="pieceList"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>GEM Studio (WIP) &middot; concept demo. Working name, not cleared for trademark. Demo data and mockups only; no real integrations.</span>
+    <span><a href="index.html">GEM Story</a> &nbsp;&middot;&nbsp; <a href="library.html">Asset Library</a></span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Demo data ─────────────────────────────────────────────────────────────────
+// Same demo report numbers and field wording as GEM Story (index.html).
+const DEMO_REPORTS = {
+  '6495581397': { type:'diamond', carat:'3.01', cut:'Excellent', color:'D', clarity:'IF',   shape:'round' },
+  '1234':       { type:'diamond', carat:'1.01', cut:'Excellent', color:'F', clarity:'SI1',  shape:'round' },
+  '2141438167': { type:'diamond', carat:'1.01', cut:'Excellent', color:'F', clarity:'SI1',  shape:'round' },
+  '5678':       { type:'diamond', carat:'2.47',                  color:'D', clarity:'VVS2', shape:'oval'  },
+  '9999':       { type:'diamond', carat:'3.18', cut:'Excellent', color:'E', clarity:'FL',   shape:'round' },
+  '3001':       { type:'colored-diamond', carat:'1.12', colorOrigin:'Natural', colorGrade:'Fancy Vivid Pink', clarity:'VS2', shape:'cushion' },
+  '4001':       { type:'colored-stone', report_name:'Ruby Origin Report', carat:'1.02', species:'Natural Corundum', variety:'Natural Ruby',
+                  origin:'Mozambique', treatment:'No indications of heating', shape:'oval', color:'Purple-Red' },
+  '4002':       { type:'colored-stone', report_name:'Tourmaline Origin Report', carat:'1.64', species:'Tourmaline',
+                  origin:'Brazil', treatment:'No indications of heating', shape:'pear', color:'Zoned Violet, Blue And Green' },
+  '5001':       { type:'pearl', carat:'4.62', identification:'Natural', environment:'Saltwater', pearlShape:'Round', color:'White' },
+};
+const DEFAULT_REPORT = { type:'diamond', carat:'2.10', cut:'Excellent', color:'D', clarity:'VS1', shape:'round' };
+
+// The owner's library: three submissions, months apart.
+const MY_PIECES = [
+  { report:'6495581397', submitted:'Submitted Mar 2026' },
+  { report:'4001',       submitted:'Submitted Jul 2025' },
+  { report:'5001',       submitted:'Submitted Jan 2025' },
+];
+
+const SHAPE_NAMES = { round:'Round Brilliant', oval:'Oval', cushion:'Cushion', pear:'Pear' };
+const shapeName = d => SHAPE_NAMES[d.shape] || 'Round Brilliant';
+
+// Sticker fields per report type, matching GEM Story.
+function sticker(d) {
+  if (d.type === 'colored-diamond') return { header:'Colored Diamond', value:d.carat+' ct', label:'Carat Weight',
+    stats:[['Color Origin', d.colorOrigin], ['Color', d.colorGrade], ['Clarity', d.clarity]] };
+  if (d.type === 'colored-stone') return { header:d.report_name, value:d.carat+' ct', label:'Carat Weight',
+    stats:[d.variety ? ['Variety', d.variety] : ['Species', d.species], ['Origin', d.origin], ['Treatment', d.treatment]] };
+  if (d.type === 'pearl') return { header:d.identification+' Pearl', value:d.carat+' ct', label:'Weight',
+    stats:[['Environment', d.environment], ['Shape', d.pearlShape], ['Color', d.color]] };
+  return { header:'Natural Diamond', value:d.carat+' ct', label:'Carat Weight',
+    stats:[d.shape === 'round' ? ['Cut', d.cut] : ['Shape', shapeName(d)], ['Color', d.color], ['Clarity', d.clarity]] };
+}
+
+function title(d) {
+  if (d.type === 'colored-diamond') return `${d.carat} ct ${d.colorGrade} Diamond`;
+  if (d.type === 'colored-stone')   return `${d.carat} ct ${(d.variety || d.species).replace('Natural ', '')}, ${d.origin}`;
+  if (d.type === 'pearl')           return `${d.carat} ct ${d.identification} ${d.environment} Pearl`;
+  return `${d.carat} ct ${shapeName(d)} Diamond, ${d.color} ${d.clarity}`;
+}
+function shortTitle(d) {
+  if (d.type === 'colored-stone') return (d.variety || d.species).replace('Natural ', '');
+  if (d.type === 'pearl') return d.identification + ' Pearl';
+  if (d.type === 'colored-diamond') return 'Pink Diamond';
+  return shapeName(d) + ' Diamond';
+}
+
+function specRows(d) {
+  const rows = [['Shape', d.type === 'pearl' ? d.pearlShape : shapeName(d)], ...sticker(d).stats];
+  rows.unshift([d.type === 'pearl' ? 'Weight' : 'Carat weight', d.carat + ' ct']);
+  rows.push(['Lab', 'GIA'], ['Report', d.report]);
+  // De-duplicate (e.g. Shape appears twice on fancy-shape diamonds)
+  const seen = new Set();
+  return rows.filter(([k]) => seen.has(k) ? false : seen.add(k));
+}
+
+function reportData(num) { return Object.assign({}, DEMO_REPORTS[num] || DEFAULT_REPORT, { report: num }); }
+const reportCheckUrl = n => 'https://www.gia.edu/report-check?locale=en_US&reportno=' + encodeURIComponent(n);
+
+// ── Line-art "photos" ─────────────────────────────────────────────────────────
+// Each slot is drawn as an SVG line illustration, standing in for a studio shot.
+const TINTS = { diamond:'#E4C77F', 'colored-diamond':'#E79BB3', ruby:'#E0606F', tourmaline:'#7FC4B0', pearl:'#EDE6D6' };
+function tintFor(d) {
+  if (d.type === 'colored-stone') return d.variety ? TINTS.ruby : TINTS.tourmaline;
+  return TINTS[d.type] || TINTS.diamond;
+}
+const P = (a, r, cx = 100, cy = 100) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+const rad = deg => deg * Math.PI / 180;
+const line = (a, b) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+const poly = pts => `<polygon points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}"/>`;
+
+// Face-up brilliant: girdle, table, star and bezel facets
+function faceUp(r = 58, cx = 100, cy = 100) {
+  const T = [], S = [];
+  for (let k = 0; k < 8; k++) {
+    T.push(P(rad(k * 45 + 22.5), r * 0.55, cx, cy));
+    S.push(P(rad(k * 45 + 45), r * 0.8, cx, cy));
+  }
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}"/>` + poly(T);
+  for (let k = 0; k < 8; k++) {
+    const n = (k + 1) % 8;
+    s += line(T[k], S[k]) + line(S[k], T[n]);
+    s += line(S[k], P(rad(k * 45 + 67.5), r, cx, cy)) + line(S[k], P(rad(k * 45 + 22.5), r, cx, cy));
+    s += line(S[k], P(rad(k * 45 + 45 - 11), r, cx, cy)) + line(S[k], P(rad(k * 45 + 45 + 11), r, cx, cy));
+  }
+  return s;
+}
+// Pavilion view: culet with main and lower-girdle facets
+function pavilion(r = 58, cx = 100, cy = 100) {
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}"/><circle cx="${cx}" cy="${cy}" r="1.6"/>`;
+  for (let k = 0; k < 8; k++) {
+    const a = rad(k * 45);
+    s += line([cx, cy], P(a, r, cx, cy));
+    const m = P(a, r * 0.6, cx, cy);
+    s += line(m, P(a - rad(22.5), r, cx, cy)) + line(m, P(a + rad(22.5), r, cx, cy));
+  }
+  return s;
+}
+// Side profile: crown, girdle, pavilion
+function profile(w = 62, cx = 100, cy = 92) {
+  const tH = w * 0.32, pH = w * 0.86, tw = w * 0.56, g = w * 0.05;
+  let s = poly([[cx - tw, cy - tH], [cx + tw, cy - tH], [cx + w, cy], [cx + w, cy + g], [cx, cy + g + pH], [cx - w, cy + g], [cx - w, cy]]);
+  s += line([cx - w, cy], [cx + w, cy]);
+  [-0.5, 0, 0.5].forEach(f => { s += line([cx + tw * f, cy - tH], [cx + w * f * 1.4, cy]); });
+  [-0.66, -0.33, 0, 0.33, 0.66].forEach(f => { s += line([cx + w * f, cy + g], [cx, cy + g + pH]); });
+  return s;
+}
+// Pearl: sphere with luster arcs
+function pearl(r = 52, cx = 100, cy = 100, drill = false) {
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
+  s += `<path d="M${cx - r * 0.55},${cy - r * 0.35} A${r * 0.7},${r * 0.7} 0 0 1 ${cx - r * 0.1},${cy - r * 0.68}" stroke-width="2.2" opacity="0.8"/>`;
+  s += `<path d="M${cx - r * 0.72},${cy + r * 0.1} A${r * 0.8},${r * 0.8} 0 0 0 ${cx + r * 0.1},${cy + r * 0.8}" opacity="0.35"/>`;
+  if (drill) s += `<circle cx="${cx}" cy="${cy}" r="3"/>`;
+  return s;
+}
+// Solitaire ring (or pendant for pearls) with the gem set in it
+function setting(d) {
+  const gem = d.type === 'pearl' ? pearl(22, 100, 72) : `<g transform="translate(100 64) scale(0.42) translate(-100 -92)">${profile()}</g>`;
+  if (d.type === 'pearl') {
+    return `<path d="M30,20 Q100,96 170,20" opacity="0.7"/><line x1="100" y1="44" x2="100" y2="50"/><circle cx="100" cy="47" r="3"/>${gem}`;
+  }
+  return `<ellipse cx="100" cy="132" rx="58" ry="24"/><ellipse cx="100" cy="134" rx="49" ry="18" opacity="0.6"/>
+    <line x1="88" y1="110" x2="86" y2="76"/><line x1="112" y1="110" x2="114" y2="76"/>
+    <line x1="80" y1="110" x2="88" y2="96" opacity="0.6"/><line x1="120" y1="110" x2="112" y2="96" opacity="0.6"/>${gem}`;
+}
+// Gem held in tweezers, with a scale bar
+function tweezers(d) {
+  const gem = d.type === 'pearl' ? pearl(16, 92, 104) : `<g transform="translate(92 102) scale(0.28) translate(-100 -92)">${profile()}</g>`;
+  return `<path d="M188,62 L112,98" /><path d="M188,70 L112,108"/><path d="M188,62 L196,64 L188,70" opacity="0.6"/>${gem}
+    <line x1="40" y1="160" x2="100" y2="160" opacity="0.6"/><line x1="40" y1="156" x2="40" y2="164" opacity="0.6"/><line x1="100" y1="156" x2="100" y2="164" opacity="0.6"/>
+    <text x="70" y="176" text-anchor="middle" font-size="8" fill="currentColor" stroke="none" font-family="Georgia" letter-spacing="1" opacity="0.7">5 mm</text>`;
+}
+
+function slotsFor(d) {
+  const oval = d.shape === 'oval' ? 'scale(0.78 1)' : d.shape === 'cushion' ? 'scale(0.95 0.95)' : '';
+  const t = s => oval ? `<g transform="translate(100 100) ${oval} translate(-100 -100)">${s}</g>` : s;
+  if (d.type === 'pearl') return [
+    { k:'Front',     svg: pearl() },
+    { k:'Side',      svg: pearl(52, 100, 100, false) + `<ellipse cx="100" cy="100" rx="52" ry="10" opacity="0.25"/>` },
+    { k:'Drill hole',svg: pearl(52, 100, 100, true) },
+    { k:'360° spin', svg: `<g class="spin">${pearl()}</g>`, spin:true },
+    { k:'Pendant',   svg: setting(d) },
+    { k:'Scale',     svg: tweezers(d) },
+  ];
+  return [
+    { k:'Face up',   svg: t(faceUp()) },
+    { k:'Profile',   svg: profile() },
+    { k:'Pavilion',  svg: t(pavilion()) },
+    { k:'360° spin', svg: `<g class="spin">${profile()}</g>`, spin:true },
+    { k:'In setting',svg: setting(d) },
+    { k:'Scale',     svg: tweezers(d) },
+  ];
+}
+
+function shotHTML(d, slot, opts = {}) {
+  const tint = tintFor(d);
+  const spinRing = slot.spin ? `<path d="M40,160 A70,18 0 1 0 160,160" opacity="0.4" stroke-dasharray="3 4"/><path d="M160,160 l-7,-4 m7,4 l-6,5" opacity="0.6"/>` : '';
+  return `
+    <svg viewBox="0 0 200 200" fill="none" stroke="${tint}" stroke-width="1.1" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="color:${tint}">
+      <ellipse cx="100" cy="182" rx="56" ry="6" fill="rgba(0,0,0,0.35)" stroke="none"/>
+      ${slot.svg}${spinRing}
+    </svg>
+    ${opts.label === false ? '' : `<span class="slot-label">${slot.k}</span>`}
+    ${opts.mock ? '<span class="mock-label">Mockup</span>' : ''}
+    ${opts.badge === false ? '' : opts.small
+      ? `<span class="badge sm" title="GIA Verified · Report #${d.report}"><i>&#10003;</i>GIA Verified</span>`
+      : `<span class="badge"><i>&#10003;</i>GIA Verified &middot; Report #${d.report}</span>`}`;
+}
+const shot = (d, slot, opts = {}) => `<div class="shot ${opts.cls || ''}">${shotHTML(d, slot, opts)}</div>`;
+
+function stickerHTML(d) {
+  const s = sticker(d);
+  return `<div class="gs">
+    <div class="h">${s.header}</div>
+    <div class="v">${s.value}</div>
+    <div class="l">${s.label}</div>
+    <div class="row">${s.stats.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+    <img src="assets/GIA logo horizontal white.svg" alt="GIA" />
+  </div>`;
+}
+
+// ── Destinations ──────────────────────────────────────────────────────────────
+// Text labels only; each preview is a neutral mock, not the platform's real UI.
+const DESTS = [
+  { id:'etsy',     name:'Etsy',             kind:'Marketplace',   layout:'product', url:'etsy.com/listing/…',          store:'Your Etsy shop' },
+  { id:'rapnet',   name:'RapNet',           kind:'Trade',         layout:'trade',   url:'rapnet.com/inventory/…' },
+  { id:'amazon',   name:'Amazon',           kind:'Marketplace',   layout:'product', url:'amazon.com/dp/…',             store:'Sold by your store', bullets:true },
+  { id:'shopify',  name:'Shopify store',    kind:'Your store',    layout:'product', url:'yourstore.com/products/…',    store:'yourstore.com' },
+  { id:'instagram',name:'Instagram',        kind:'Social',        layout:'social',  url:'instagram.com/p/…' },
+  { id:'site',     name:'Retailer website', kind:'Website',       layout:'product', url:'yourjeweler.com/collection/…',store:'Your website' },
+];
+
+let current = null;
+let currentSlot = 0;
+let currentDest = 'etsy';
+
+function renderListing() {
+  const d = current, dest = DESTS.find(x => x.id === currentDest);
+  const slots = slotsFor(d);
+  document.getElementById('listUrl').textContent = 'https://' + dest.url;
+  document.getElementById('pushBtn').textContent = 'Send to ' + dest.name;
+  document.querySelectorAll('.dest').forEach(b => b.classList.toggle('active', b.dataset.id === currentDest));
+  const link = `<a class="report-link" href="${reportCheckUrl(d.report)}" target="_blank" rel="noopener">View GIA report &nearr;</a>`;
+  const strip = `<div class="lp-strip">${slots.map(s => shot(d, s, { label:false, badge:false })).join('')}</div>`;
+  let html = '';
+
+  if (dest.layout === 'product') {
+    const specs = specRows(d);
+    const details = dest.bullets
+      ? `<ul class="bullets">${specs.map(([k, v]) => `<li><b>${k}:</b> ${v}</li>`).join('')}<li>6 photos taken by GIA during grading</li></ul>`
+      : `<table class="specs">${specs.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+    html = `<div class="lp">
+      <div class="lp-photos">${shot(d, slots[0], { small:true })}${strip}</div>
+      <div>
+        <div class="lp-store">${dest.store}</div>
+        <h4>${title(d)}, GIA Report ${d.report}</h4>
+        <div class="price"><b>Price set by seller</b></div>
+        ${details}
+        <div class="lp-verify">${stickerHTML(d)}${link}</div>
+        <button class="fake-cta" type="button" onclick="toast('Mock listing: no checkout in this demo.')">Add to cart</button>
+      </div>
+    </div>`;
+  } else if (dest.layout === 'social') {
+    const s = sticker(d);
+    html = `<div class="ig">
+      <div class="ig-head"><i></i>yourstore</div>
+      <div class="ig-photo">${shot(d, slots[4], { label:false, small:true })}${stickerHTML(d)}</div>
+      <div class="ig-dots">${slots.map(() => '<i></i>').join('')}</div>
+      <div class="ig-cap"><b>yourstore</b> Just in: ${title(d)}. ${s.stats.map(([k, v]) => v).join(' · ')}.
+        Photographed and verified by GIA. <a href="${reportCheckUrl(d.report)}" target="_blank" rel="noopener">GIA Report #${d.report}</a></div>
+    </div>`;
+  } else {
+    const st = sticker(d).stats;
+    const otherRow = (sh, ct, a, b) => `<tr class="other"><td>${sh}</td><td>${ct}</td><td>${a}</td><td>${b}</td><td>GIA</td><td>&mdash;</td><td>No media</td></tr>`;
+    html = `<div class="trade-wrap"><table class="trade">
+      <thead><tr><th>Shape</th><th>Weight</th><th>${st[1][0]}</th><th>${st[2][0]}</th><th>Lab</th><th>Report</th><th>Media</th></tr></thead>
+      <tbody>
+        <tr class="mine"><td>${d.type === 'pearl' ? d.pearlShape : shapeName(d)}</td><td>${d.carat} ct</td><td>${st[1][1]}</td><td>${st[2][1]}</td><td>GIA</td>
+          <td><a class="report-link" href="${reportCheckUrl(d.report)}" target="_blank" rel="noopener">${d.report}</a></td>
+          <td><div class="trade-media">${slots.slice(0, 4).map(s => `<div class="shot">${shotHTML(d, s, { label:false, badge:false })}</div>`).join('')}</div></td></tr>
+        ${d.type === 'diamond' ? otherRow('Round Brilliant', '3.02 ct', 'E', 'VVS1') + otherRow('Round Brilliant', '2.98 ct', 'D', 'VS1')
+          : otherRow(shapeName(d), '1.08 ct', '&mdash;', '&mdash;') + otherRow(shapeName(d), '0.97 ct', '&mdash;', '&mdash;')}
+      </tbody></table></div>
+      <div class="trade-detail">${strip}<div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">${stickerHTML(d)}${link}</div></div>`;
+  }
+  const el = document.getElementById('listing');
+  el.innerHTML = html;
+  el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise');
+}
+
+function renderGallery() {
+  const d = current, slots = slotsFor(d);
+  document.getElementById('mainShot').innerHTML = shotHTML(d, slots[currentSlot], { mock:true });
+  document.getElementById('thumbs').innerHTML = slots.map((s, i) =>
+    `<div class="shot ${i === currentSlot ? 'active' : ''}" onclick="pickSlot(${i})">${shotHTML(d, s, { small:true })}</div>`).join('');
+}
+function pickSlot(i) { currentSlot = i; renderGallery(); }
+function pickDest(id) { currentDest = id; renderListing(); }
+
+function renderPieces() {
+  document.getElementById('pieceList').innerHTML = MY_PIECES.map(p => {
+    const d = reportData(p.report);
+    return `<button class="pc ${current && current.report === p.report ? 'active' : ''}" onclick="openPiece('${p.report}', true)">
+      ${shot(d, slotsFor(d)[d.type === 'pearl' ? 0 : 0], { label:false, badge:false })}
+      <div><h4>${title(d)}</h4><div class="m">${p.submitted} &middot; 6 photos + 360</div><div class="n">Report #${d.report}</div></div>
+    </button>`;
+  }).join('');
+}
+
+function openPiece(num, scroll) {
+  current = reportData(num);
+  currentSlot = 0;
+  document.getElementById('reportInput').value = num;
+  document.body.classList.add('has-piece');
+  const known = !!DEMO_REPORTS[num];
+  document.getElementById('pieceTitle').textContent = title(current);
+  document.getElementById('pieceMeta').textContent =
+    `GIA Report #${num} · 6 photos + 360 spin · photographed during grading${known ? '' : ' · demo data'}`;
+  document.getElementById('reportLink').href = reportCheckUrl(num);
+  renderGallery();
+  renderListing();
+  renderPieces();
+  history.replaceState(null, '', '?report=' + num);
+  if (scroll) document.getElementById('photos').scrollIntoView({ behavior: 'smooth' });
+}
+
+function lookup() {
+  const num = document.getElementById('reportInput').value.replace(/\D/g, '');
+  if (!num) { toast('Enter a GIA report number, or try a demo.'); return; }
+  openPiece(num, true);
+}
+function useDemo(num) { document.getElementById('reportInput').value = num; openPiece(num, true); }
+
+function push() {
+  const dest = DESTS.find(x => x.id === currentDest);
+  toast(`Demo only: this would send 6 verified photos, the GEM Story sticker and the report link to ${dest.name}.`);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('dests').innerHTML = DESTS.map(x =>
+  `<button class="dest" data-id="${x.id}" onclick="pickDest('${x.id}')"><b>${x.name}</b><span>${x.kind}</span></button>`).join('');
+
+(function heroArt() {
+  const a = reportData('6495581397'), b = reportData('4001'), c = reportData('5001');
+  document.getElementById('heroArt').innerHTML =
+    shot(b, slotsFor(b)[0], { small:true }) + shot(c, slotsFor(c)[0], { small:true }) + shot(a, slotsFor(a)[0]);
+})();
+
+renderPieces();
+const startReport = (new URLSearchParams(location.search).get('report') || '').replace(/\D/g, '');
+if (startReport) openPiece(startReport, false);
+</script>
+</body>
+</html>
