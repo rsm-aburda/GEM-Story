@@ -736,7 +736,7 @@
       color: #e0b8d4;
     }
 
-    /* Cross-link to the Asset Library (working name), the signed-in retailer side */
+    /* Cross-link button */
     .btn-studio {
       width: 100%;
       padding: 12px 14px;
@@ -768,15 +768,6 @@
     .btn-studio .arrow { font-size: 14px; transition: transform 0.2s; }
     .btn-studio:hover .arrow { transform: translateX(3px); }
 
-    .hero-studio-link {
-      font-size: 11px;
-      letter-spacing: 1px;
-      color: var(--muted);
-      text-decoration: none;
-      transition: color 0.15s;
-    }
-    .hero-studio-link b { color: var(--gold); font-weight: normal; letter-spacing: 1.5px; text-transform: uppercase; font-size: 10px; }
-    .hero-studio-link:hover, .hero-studio-link:hover b { color: var(--gold-lt); }
 
     /* ── EMBED MODE (?embed=1) ── compact widget shown in the Report Check pop-up */
     body.embed #landing,
@@ -969,8 +960,6 @@
 
     <div class="hero-hint" id="heroSamples" aria-label="Sample reports"></div>
 
-    <a class="hero-studio-link" href="library.html">Jeweler or brand? Explore the <b>Asset Library</b> &rarr;</a>
-
   </div>
 
 </div>
@@ -1104,11 +1093,6 @@
       </div>
 
       <button class="btn-blush" onclick="shareCard()">Share Sticker</button>
-
-      <a class="btn-studio" href="library.html" target="_top">
-        <span>Explore the Asset Library<small>GIA marketing assets for jewelers &amp; brands</small></span>
-        <span class="arrow">&rarr;</span>
-      </a>
 
       <a class="btn-studio embed-hide" href="embed.html">
         <span>See it on Report Check<small>Where GEM Story appears on GIA reports</small></span>

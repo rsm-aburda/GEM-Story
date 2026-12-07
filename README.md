@@ -2,8 +2,7 @@
 
 A social brand activation for GIA:
 
-- **GEM Story** (the main product): enter a GIA report number and get a verified sticker (with an optional QR code) to drop on a photo or story. Works for every report type: diamonds, colored diamonds, colored stones and pearls. Open to anyone, no sign-in.
-- **Asset Library** (secondary, working name): a signed-in library of GIA marketing assets (motion graphics, social templates, 4Cs education) for jewelers and small brands. Not called "GEM Studio": that name is already in use elsewhere. The final name is still open.
+GEM Story is a GIA product that lives on Report Check. enter a GIA report number and get a verified sticker (with an optional QR code) to drop on a photo or story. Works for every report type: diamonds, colored diamonds, colored stones and pearls. Open to anyone, no sign-in.
 
 ## The Idea
 
@@ -18,7 +17,6 @@ Live at: [rsm-aburda.github.io/GEM-Story](https://rsm-aburda.github.io/GEM-Story
 | Page | What it is |
 |---|---|
 | `index.html` | GEM Story: report lookup, sample report per type, sticker builder, copy/share |
-| `library.html` | Asset Library (working name): public landing with library preview and early-access sign-up, plus a demo signed-in view (`library.html#studio`) |
 | `embed.html` | GEM Story on Report Check: a mock of GIA Report Check with the live GEM Story button next to the report actions |
 | `embed.js` | Script Report Check loads to render the GEM Story button and open the widget |
 | `sticker.html` | Redirect to `index.html` so old links keep working |
@@ -60,20 +58,16 @@ Sample reports on the landing: `6495581397` (diamond), `3001` (colored diamond),
 
 Report Check fills in the report being viewed. The button sits in the report header, on the same row as Email Report, and opens the GEM Story widget in an overlay. This is for GIA Report Check only, not for retailer or customer sites.
 
-### Sign-up emails
-
-In this demo, the early-access form only saves sign-ups in the visitor's own browser. The live version will collect them; point `SIGNUP_ENDPOINT` in `library.html` at the real form endpoint.
 
 ## Roadmap
 
 1. **Report Check button (first release).** A GEM Story button on GIA Report Check opens the mini widget pre-filled with the report being viewed. `embed.html` is the mock of this.
 2. **Every report type.** Started: diamonds, colored diamonds, colored stones and pearls. Still to do: a lab-grown sticker for the Premium/Standard assessment, Diamond Origin, Cultured Pearl Classification, and mapping real report data per type.
-3. **Asset Library.** Name to be decided. Sign-in with a GIA account, a real asset library, seasonal campaign kits.
-4. Later: full jewelry pieces, AI ring scan.
+3. Later: full jewelry pieces, AI ring scan.
 
 ## Guardrails
 
-GIA's mark never sits beside a retailer's logo. Stickers use only the wording printed on the report. Library assets explain GIA reports and aren't an endorsement of any retailer, brand or product.
+GIA's mark never sits beside a retailer's logo. Stickers use only the wording printed on the report.
 
 ## Run Locally
 
